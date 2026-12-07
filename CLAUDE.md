@@ -31,6 +31,8 @@ After adding Go methods to `App` or new structs crossing the boundary, `wails3 d
 
 Builds run through Taskfiles: `Taskfile.yml` and `build/{darwin,windows,linux}/Taskfile.yml`, trimmed from the `wails3 init` template. `build/config.yml` holds the product info that `wails3 task common:update:build-assets` renders into `build/darwin/Info*.plist` and `build/windows/`. macOS builds always add `-tags private_mac_apis`: without it the webview stays opaque and the sidebar loses its vibrancy. Linux builds use GTK 4 / WebKitGTK 6.0 (Wails' default; the `gtk3` tag goes away in v3.1).
 
+App icon: `build/appicon.png` → `icons.icns` (macOS 12–25) and `icon.ico`. The adaptive macOS 26 icon (light, dark, tinted, clear) is `build/appicon.icon`, an Icon Composer file with SVG layers (grain, rings, graph, knots) cut from `assets/brand/burlwood-icon.svg` over a gradient fill. Dark mode follows Apple's dark icons, one bold mark on a near-black tile: the grain lines are hidden, the rings are wood-coloured and the knots heartwood. It compiles to the committed `build/darwin/Assets.car` with `wails3 task common:generate:icons:composer` (needs Xcode 26+, so it isn't part of the build); the bundle tasks add `CFBundleIconName` with `plutil`, since `update:build-assets` regenerates Info.plist without it.
+
 ## End-to-end tests
 
 `frontend/e2e/*.e2e.ts` drive the real app: Go backend, system git, real repos. Wails' server mode (`go build -tags server`)
