@@ -111,7 +111,8 @@ internal/repo/
                                     and duplicates (on Windows a folder spelled with either slash or another case is one repo)
   prefs.go / session.go /           AppPrefs (editor, auto-fetch, prune on fetch, stash untracked, graph limit, diff context, date format, pull mode, theme),
     windowprefs.go                  open tabs + active tab, window frame — JSON files next to repos.json
-  configdir.go                      configPath(): the settings folder; moves the pre-rename `gitgood` folder once
+  configdir.go                      configPath(): the settings folder; moves the pre-rename `gitgood` folder once;
+                                    writeFileAtomic (prefs.json: Settings writes it on every change)
   branches.go                       ListBranches (for-each-ref), GetAheadBehind; BranchInfo.worktree names another
                                     worktree that has the branch checked out (%(worktreepath)), .upstream its tracked branch;
                                     DeleteBranch returns name/hash/upstream so RestoreBranch can undo it
@@ -166,7 +167,9 @@ frontend/src/
                                     + RepoPicker + resizable Sidebar + main panel; viewMode ref ('commits'|'staging')
   composables/
     useContextMenu.ts               clampMenuPosition(el, x, y), handleMenuKeydown (↑/↓/Esc), menuEventFor (Shift+F10)
-    useDialog.ts                    Esc, initial focus, Tab trap and focus return for modals
+    useDialog.ts                    Esc, initial focus, Tab trap and focus return for modals; makes #app inert while one
+                                    is open (dialogs teleport to <body>), isDialogOpen() for the global shortcuts. WebKit's
+                                    Tab skips buttons by default, so focus that leaves the dialog is sent back
     useLineBudget.ts                renders the first 2000 diff lines until "Show more"; hunk actions keep the full hunk
     usePush.ts                      pushWithFeedback: names the destination; rejection → red "Force push (with lease)" toast
     useDetailWidth.ts               shared, localStorage-backed width of the detail / file-list panel
@@ -196,7 +199,7 @@ frontend/src/
     staging.ts                      files[], unstagedFiles, stagedFiles, diff[]
                                     buildHunkPatch() — constructs patch string for git apply
     stash.ts                        stash list for the sidebar
-    prefs.ts                        AppPrefs + Preferences modal open state
+    prefs.ts                        AppPrefs + Preferences modal open state; save() applies before writing, reverts on failure
     toast.ts                        toast queue (ToastStack); workingTreeHint: a "stopped on a conflict" toast that stays until
                                     the Working Tree opens (App.vue calls setWorkingTreeOpen), so it never covers Save & Stage
     logModal.ts                     title/content for LogViewerModal (full git output)
@@ -211,7 +214,8 @@ frontend/src/
     layout/Sidebar.vue              Branches, worktrees (only with linked ones), remotes grouped per remote, tags, stashes
                                     (collapsible sections); arrow keys move between options with the same data-list —
                                     width set by App.vue via :style
-    layout/PreferencesModal.vue     Edits AppPrefs (stores/prefs.ts)
+    layout/PreferencesModal.vue     Settings (⌘,): every change saves at once, as in macOS; no Save/Cancel. The editor
+                                    command saves on blur, Return, a preset or closing. A save error shows as a toast
     layout/LogViewerModal.vue       Full git output with Copy (stores/logModal.ts)
     layout/ToastStack.vue           Renders stores/toast.ts
     graph/CommitGraph.vue           @tanstack/vue-virtual virtualizer; canvas-per-row; resizable graph column

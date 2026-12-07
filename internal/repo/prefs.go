@@ -89,7 +89,7 @@ func SavePrefs(prefs AppPrefs) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(p, data, 0644); err != nil {
+	if err := writeFileAtomic(p, data, 0644); err != nil {
 		return err
 	}
 	saved := prefs

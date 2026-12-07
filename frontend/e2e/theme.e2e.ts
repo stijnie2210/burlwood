@@ -16,7 +16,7 @@ function savedTheme(sandbox: Sandbox): string {
 async function chooseTheme(page: Page, label: 'System' | 'Light' | 'Dark') {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: label }).check();
-  await page.getByRole('button', { name: 'Save' }).click();
+  await page.keyboard.press('Escape');
 }
 
 test.describe('Appearance', () => {

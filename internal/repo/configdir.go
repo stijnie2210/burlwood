@@ -35,3 +35,24 @@ func migrateConfigDir(oldDir, newDir string) {
 	}
 	_ = os.Rename(oldDir, newDir)
 }
+
+// writeFileAtomic replaces path in one step, so a reader (or a crash) never sees a half-written file: Settings
+// saves prefs.json on every change.
+func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp.Name(), perm); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
