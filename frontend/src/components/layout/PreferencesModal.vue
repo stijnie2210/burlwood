@@ -93,8 +93,11 @@ const { onKeydown } = useDialog(() => prefs.modalOpen, panelRef, onCancel);
                 </label>
               </div>
             </div>
-            <p v-if="platform !== 'mac'" class="prefs-hint">
-              The title bar and menus may only follow once Burlwood restarts.
+            <p v-if="platform === 'windows'" class="prefs-hint">
+              The title bar and menus switch the next time Burlwood starts.
+            </p>
+            <p v-else-if="platform === 'linux'" class="prefs-hint">
+              The title bar and menus may keep your desktop's colours.
             </p>
 
             <div class="prefs-field prefs-field--stacked">

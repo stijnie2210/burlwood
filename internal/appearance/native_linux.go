@@ -6,32 +6,36 @@ package appearance
 #cgo pkg-config: gtk4
 #include <gtk/gtk.h>
 
-static void setColorScheme(int scheme, gboolean dark) {
+// GtkInterfaceColorScheme (GTK 4.20+): DEFAULT = 1, DARK = 2, LIGHT = 3. Looked up at runtime, not with
+// GTK_CHECK_VERSION: the release builds on older GTK headers than many users run. An explicit choice also sets
+// prefer-dark, which some desktops' themes still follow; System leaves it alone so GTK follows the desktop.
+static void setColorScheme(int scheme) {
 	GtkSettings *settings = gtk_settings_get_default();
 	if (settings == NULL) {
 		return;
 	}
-#if GTK_CHECK_VERSION(4, 20, 0)
-	GtkInterfaceColorScheme value = GTK_INTERFACE_COLOR_SCHEME_DEFAULT;
-	if (scheme == 1) {
-		value = GTK_INTERFACE_COLOR_SCHEME_LIGHT;
-	} else if (scheme == 2) {
-		value = GTK_INTERFACE_COLOR_SCHEME_DARK;
+	if (g_object_class_find_property(G_OBJECT_GET_CLASS(settings), "gtk-interface-color-scheme") != NULL) {
+		int value = 1;
+		if (scheme == 1) {
+			value = 3;
+		} else if (scheme == 2) {
+			value = 2;
+		}
+		g_object_set(settings, "gtk-interface-color-scheme", value, NULL);
 	}
-	g_object_set(settings, "gtk-interface-color-scheme", value, NULL);
-#else
-	g_object_set(settings, "gtk-application-prefer-dark-theme", dark, NULL);
-#endif
+	if (scheme != 0) {
+		g_object_set(settings, "gtk-application-prefer-dark-theme", scheme == 2, NULL);
+	}
 }
 */
 import "C"
 
 import "unsafe"
 
-// ApplyToWindow must run on the main thread. GTK draws the title bar and menu bar. From GTK 4.20 they follow
-// gtk-interface-color-scheme: System leaves it at DEFAULT, where GTK follows the desktop by itself, because once
-// set to DARK it doesn't go back to light while the app runs. Not prefer-dark as well: once TRUE, it stays dark.
-func ApplyToWindow(_ unsafe.Pointer, pref string, dark bool) {
+// ApplyToWindow must run on the main thread. GTK draws the title bar and menu bar. Measured on GTK 4.22 under
+// COSMIC: under System they follow the desktop, but an explicit choice against the desktop's theme doesn't
+// reach them, at launch or later; Settings says so.
+func ApplyToWindow(_ unsafe.Pointer, pref string, _ bool) {
 	scheme := 0
 	switch pref {
 	case Light:
@@ -39,9 +43,5 @@ func ApplyToWindow(_ unsafe.Pointer, pref string, dark bool) {
 	case Dark:
 		scheme = 2
 	}
-	var d C.gboolean
-	if dark {
-		d = 1
-	}
-	C.setColorScheme(C.int(scheme), d)
+	C.setColorScheme(C.int(scheme))
 }
