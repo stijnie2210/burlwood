@@ -199,8 +199,8 @@ async function runAction(t: Toast, e: MouseEvent) {
 
 .toast-action {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--toast-action);
+  border: 1px solid var(--toast-action-border);
   border-radius: 4px;
   color: inherit;
   font-size: var(--text-meta);
@@ -209,7 +209,7 @@ async function runAction(t: Toast, e: MouseEvent) {
   cursor: default;
 }
 .toast-action:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--toast-action-hover);
 }
 
 .toast-timer {

@@ -183,6 +183,13 @@ export function GetStatus(repoPath: string): $CancellablePromise<repo$0.FileStat
     return $Call.ByID(1043986649, repoPath);
 }
 
+/**
+ * GetTheme is the theme the frontend draws: "light" or "dark".
+ */
+export function GetTheme(): $CancellablePromise<string> {
+    return $Call.ByID(1815524992);
+}
+
 export function GetWorkingDiff(repoPath: string, path: string, staged: boolean): $CancellablePromise<repo$0.FileDiff[] | null> {
     return $Call.ByID(2624199845, repoPath, path, staged);
 }

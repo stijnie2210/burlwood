@@ -75,7 +75,7 @@ const { layout, wrap } = useDiffLayout();
 .segmented button.active {
   background: var(--surface-control-hover);
   color: var(--text-primary);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-control);
 }
 
 .wrap-toggle {

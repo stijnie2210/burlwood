@@ -1,10 +1,7 @@
 package graph
 
-// Muted and kept clear of the add/delete green and red so lanes never read as diff state.
-var laneColors = []string{
-	"#6aa5f0", "#e3a35c", "#b48be8", "#4fbfb5", "#e88aac",
-	"#c9b75b", "#8fa0c0",
-}
+// Lanes carry an index, not a colour, so the theme picks the colours: --lane-0 … --lane-6 in style.css.
+const LaneColorCount = 7
 
 type Label struct {
 	Name   string `json:"name"`
@@ -13,9 +10,9 @@ type Label struct {
 }
 
 type GraphEdge struct {
-	FromCol int    `json:"fromCol"`
-	ToCol   int    `json:"toCol"`
-	Color   string `json:"color"`
+	FromCol    int `json:"fromCol"`
+	ToCol      int `json:"toCol"`
+	ColorIndex int `json:"colorIndex"`
 }
 
 type CommitNode struct {
@@ -37,7 +34,7 @@ type GraphRow struct {
 	ParentHashes []string    `json:"parentHashes"`
 	Labels       []Label     `json:"labels"`
 	Column       int         `json:"column"`
-	Color        string      `json:"color"`
+	ColorIndex   int         `json:"colorIndex"`
 	EdgesIn      []GraphEdge `json:"edgesIn"`
 	Edges        []GraphEdge `json:"edges"`
 	MaxColumn    int         `json:"maxColumn"`
@@ -45,7 +42,7 @@ type GraphRow struct {
 
 func BuildGraph(commits []CommitNode, labelMap map[string][]Label) []GraphRow {
 	lanes := make([]string, 0, 8)
-	laneColorMap := make(map[int]string)
+	laneColorMap := make(map[int]int)
 	colorIdx := 0
 
 	findLane := func(hash string) int {
@@ -62,14 +59,14 @@ func BuildGraph(commits []CommitNode, labelMap map[string][]Label) []GraphRow {
 		for i, h := range lanes {
 			if h == "" {
 				lanes[i] = hash
-				laneColorMap[i] = laneColors[colorIdx%len(laneColors)]
+				laneColorMap[i] = colorIdx % LaneColorCount
 				colorIdx++
 				return i
 			}
 		}
 		col := len(lanes)
 		lanes = append(lanes, hash)
-		laneColorMap[col] = laneColors[colorIdx%len(laneColors)]
+		laneColorMap[col] = colorIdx % LaneColorCount
 		colorIdx++
 		return col
 	}
@@ -81,14 +78,14 @@ func BuildGraph(commits []CommitNode, labelMap map[string][]Label) []GraphRow {
 		if col == -1 {
 			col = addLane(c.Hash)
 		}
-		color := laneColorMap[col]
+		colorIndex := laneColorMap[col]
 
 		var edges []GraphEdge
 
 		// Pass-through for all other active lanes
 		for j, h := range lanes {
 			if j != col && h != "" {
-				edges = append(edges, GraphEdge{FromCol: j, ToCol: j, Color: laneColorMap[j]})
+				edges = append(edges, GraphEdge{FromCol: j, ToCol: j, ColorIndex: laneColorMap[j]})
 			}
 		}
 
@@ -104,14 +101,14 @@ func BuildGraph(commits []CommitNode, labelMap map[string][]Label) []GraphRow {
 				// Parent already has a lane — converge to it
 				lanes[col] = ""
 			}
-			edges = append(edges, GraphEdge{FromCol: col, ToCol: p0col, Color: color})
+			edges = append(edges, GraphEdge{FromCol: col, ToCol: p0col, ColorIndex: colorIndex})
 
 			for _, ph := range c.ParentHashes[1:] {
 				phCol := findLane(ph)
 				if phCol == -1 {
 					phCol = addLane(ph)
 				}
-				edges = append(edges, GraphEdge{FromCol: col, ToCol: phCol, Color: color})
+				edges = append(edges, GraphEdge{FromCol: col, ToCol: phCol, ColorIndex: colorIndex})
 			}
 		}
 
@@ -140,7 +137,7 @@ func BuildGraph(commits []CommitNode, labelMap map[string][]Label) []GraphRow {
 			ParentHashes: c.ParentHashes,
 			Labels:       labels,
 			Column:       col,
-			Color:        color,
+			ColorIndex:   colorIndex,
 			Edges:        edges,
 			MaxColumn:    maxCol,
 		})

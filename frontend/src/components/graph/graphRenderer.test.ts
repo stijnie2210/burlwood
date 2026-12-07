@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { drawGraphCell, CELL_W } from './graphRenderer';
 import type { GraphRow } from '../../stores/commits';
+import { notifyThemeChanged } from '../../utils/theme';
 
 function fakeCtx() {
   const arcs: number[] = [];
@@ -31,9 +32,14 @@ function fakeCtx() {
 
 const LANE = '#e3a35c';
 const row = (column: number) =>
-  ({ column, color: LANE, edges: [], edgesIn: [] }) as unknown as GraphRow;
+  ({ column, colorIndex: 1, edges: [], edgesIn: [] }) as unknown as GraphRow;
 
 describe('drawGraphCell', () => {
+  beforeEach(() => {
+    document.documentElement.style.setProperty('--lane-1', LANE);
+    notifyThemeChanged();
+  });
+
   it('draws the dot in its own lane when the column is wide enough', () => {
     const { ctx, arcs } = fakeCtx();
     drawGraphCell(ctx, row(12), 28);
@@ -65,5 +71,16 @@ describe('drawGraphCell', () => {
     const { ctx, fills } = fakeCtx();
     drawGraphCell(ctx, row(3), 28, 10 * CELL_W);
     expect(fills.at(-1)).toBe(LANE);
+  });
+
+  it('reads the lane colours again after a theme change', () => {
+    const first = fakeCtx();
+    drawGraphCell(first.ctx, row(3), 28);
+    document.documentElement.style.setProperty('--lane-1', '#123456');
+    notifyThemeChanged();
+    const second = fakeCtx();
+    drawGraphCell(second.ctx, row(3), 28);
+    expect(first.fills.at(-1)).toBe(LANE);
+    expect(second.fills.at(-1)).toBe('#123456');
   });
 });

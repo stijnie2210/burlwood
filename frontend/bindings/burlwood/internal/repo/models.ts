@@ -24,6 +24,11 @@ export interface AppPrefs {
     "pullMode": string;
     "pruneOnFetch": boolean;
     "stashIncludeUntracked": boolean;
+
+    /**
+     * "system" | "light" | "dark"
+     */
+    "theme": string;
 }
 
 export interface BlameChunk {

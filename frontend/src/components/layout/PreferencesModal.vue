@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { usePrefsStore } from '../../stores/prefs';
 import { useDialog } from '../../composables/useDialog';
 import type { AppPrefs } from '../../stores/prefs';
+import { platform } from '../../utils/platform';
 
 const prefs = usePrefsStore();
 
@@ -31,6 +32,12 @@ const INTERVAL_OPTIONS = [
   { label: '5 minutes', value: 300 },
   { label: '15 minutes', value: 900 },
   { label: '30 minutes', value: 1800 },
+];
+
+const THEME_OPTIONS = [
+  { label: 'System', value: 'system' },
+  { label: 'Light', value: 'light' },
+  { label: 'Dark', value: 'dark' },
 ];
 
 const LIMIT_OPTIONS = [500, 1000, 2000, 5000, 10000];
@@ -76,6 +83,19 @@ const { onKeydown } = useDialog(() => prefs.modalOpen, panelRef, onCancel);
           <!-- General -->
           <section class="prefs-section">
             <h3 class="prefs-section-title">General</h3>
+
+            <div class="prefs-row">
+              <span id="prefs-theme-label" class="prefs-label">Appearance</span>
+              <div class="radio-group" role="radiogroup" aria-labelledby="prefs-theme-label">
+                <label v-for="t in THEME_OPTIONS" :key="t.value" class="radio-option">
+                  <input v-model="draft.theme" type="radio" name="prefs-theme" :value="t.value" />
+                  <span class="radio-label">{{ t.label }}</span>
+                </label>
+              </div>
+            </div>
+            <p v-if="platform !== 'mac'" class="prefs-hint">
+              The title bar and menus may only follow once Burlwood restarts.
+            </p>
 
             <div class="prefs-field prefs-field--stacked">
               <label class="prefs-label" for="prefs-editor">External editor</label>
@@ -227,7 +247,7 @@ const { onKeydown } = useDialog(() => prefs.modalOpen, panelRef, onCancel);
 .prefs-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -325,6 +345,13 @@ const { onKeydown } = useDialog(() => prefs.modalOpen, panelRef, onCancel);
   font-size: var(--text-body);
   color: var(--text-secondary);
   flex-shrink: 0;
+}
+
+.prefs-hint {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-meta);
+  color: var(--text-tertiary);
+  text-align: right;
 }
 
 /* Text input */

@@ -1,4 +1,6 @@
 :root {
+  color-scheme: dark;
+
   --font-ui: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
 
@@ -103,12 +105,146 @@
 
   --avatar: #5a4a3d;
 
+  /* Commit graph lanes (the Go layout hands out indices 0-6): muted, and clear of the add/delete green and red
+     so lanes never read as diff state. */
+  --lane-0: #6aa5f0;
+  --lane-1: #e3a35c;
+  --lane-2: #b48be8;
+  --lane-3: #4fbfb5;
+  --lane-4: #e88aac;
+  --lane-5: #c9b75b;
+  --lane-6: #8fa0c0;
+
+  /* Syntax, modelled on Xcode's Default (Dark); green and red stay reserved for added and removed lines. */
+  --syntax-comment: #85858c;
+  --syntax-punctuation: #b0b0b8;
+  --syntax-constant: #d9c97c;
+  --syntax-string: #e6a86b;
+  --syntax-attribute: #dabaff;
+  --syntax-keyword: #ff7ab2;
+  --syntax-function: #67b7a4;
+  --syntax-type: #5dd8ff;
+  --syntax-variable: #a167e6;
+
   /* Brand veneer: only the HEAD knot in the graph and the welcome screen use these. */
   --brand-sapwood: #f3ddb8;
   --brand-heartwood: #2a1a10;
 
+  --scrim: rgba(0, 0, 0, 0.55);
+  --toast-action: rgba(255, 255, 255, 0.08);
+  --toast-action-hover: rgba(255, 255, 255, 0.16);
+  --toast-action-border: rgba(255, 255, 255, 0.15);
+
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
   --shadow-modal: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Light theme: the Go side sets data-theme from Settings › Appearance (System follows the OS). Same roles as
+   above; colours carry more weight here so text and lanes keep their contrast on light surfaces. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --surface-sunken: #ffffff;
+  --surface-base: #fbfbfa;
+  --surface-raised: #f5f4f2;
+  --surface-chrome: #efeeeb;
+  --surface-overlay: #ffffff;
+  --surface-field: #ffffff;
+  --surface-control: #e5e3df;
+  --surface-sidebar: rgba(246, 245, 243, 0.6);
+  --surface-control-hover: #dad7d2;
+  --surface-hover: rgba(40, 30, 20, 0.05);
+  --surface-selected: #d3e1f8;
+  --scrollbar-thumb: rgba(40, 30, 20, 0.25);
+  --scrollbar-thumb-hover: rgba(40, 30, 20, 0.4);
+
+  --border-subtle: #e6e4e0;
+  --border: #d6d3ce;
+  --border-strong: #bcb8b2;
+
+  --text-primary: #1d1b19;
+  --text-secondary: #48443f;
+  --text-tertiary: #5a5550;
+
+  --accent-fill: #2f6fdc;
+  --accent-fill-hover: #2a62c4;
+  --accent-text: #1a52b0;
+  --accent-soft: rgba(47, 111, 220, 0.11);
+  --accent-soft-strong: rgba(47, 111, 220, 0.2);
+  --accent-border: rgba(47, 111, 220, 0.4);
+  --focus-ring: #2f6fdc;
+
+  --danger: #b02a24;
+  --danger-fill: #c42f2a;
+  --danger-fill-hover: #ab2823;
+  --danger-soft: rgba(194, 48, 42, 0.1);
+  --danger-soft-hover: rgba(194, 48, 42, 0.18);
+  --danger-border: rgba(194, 48, 42, 0.4);
+
+  --warning: #875008;
+  --warning-soft: rgba(214, 140, 30, 0.14);
+  --warning-border: rgba(180, 110, 20, 0.4);
+
+  --add: #19703a;
+  --add-fg: #135a2c;
+  --add-line-bg: rgba(40, 170, 85, 0.1);
+  --add-change-bg: rgba(40, 170, 85, 0.28);
+  --add-soft: rgba(40, 170, 85, 0.12);
+  --add-soft-strong: rgba(40, 170, 85, 0.2);
+  --add-border: rgba(30, 127, 64, 0.4);
+
+  --del: #b02a24;
+  --del-fg: #8a1f1a;
+  --del-line-bg: rgba(220, 60, 50, 0.08);
+  --del-change-bg: rgba(220, 60, 50, 0.22);
+
+  --modified: #875008;
+  --untracked: #09677f;
+
+  --ours-line-bg: rgba(40, 170, 85, 0.05);
+  --theirs-fg: #174b98;
+  --theirs-line-bg: rgba(47, 111, 220, 0.05);
+
+  --tag: #715500;
+  --tag-soft: rgba(200, 150, 0, 0.14);
+  --tag-border: rgba(160, 120, 0, 0.4);
+  --stash: #653fa8;
+  --stash-soft: rgba(110, 69, 181, 0.11);
+  --stash-border: rgba(110, 69, 181, 0.35);
+
+  --avatar: #e6e1dc;
+
+  --lane-0: #2b66c2;
+  --lane-1: #a85c0c;
+  --lane-2: #7d4ec0;
+  --lane-3: #107a70;
+  --lane-4: #b53e70;
+  --lane-5: #7d6a0b;
+  --lane-6: #56658a;
+
+  /* After Xcode's Default (Light), with strings in brown rather than red: red is for removed lines. */
+  --syntax-comment: #5d6c79;
+  --syntax-punctuation: #3c3c43;
+  --syntax-constant: #1c00cf;
+  --syntax-string: #a1500c;
+  --syntax-attribute: #815f03;
+  --syntax-keyword: #9b2393;
+  --syntax-function: #326d74;
+  --syntax-type: #0b4f79;
+  --syntax-variable: #6c36a9;
+
+  /* The knot and the wordmark in wood, since sapwood cream vanishes on a light surface. */
+  --brand-sapwood: #87502a;
+
+  --scrim: rgba(30, 20, 10, 0.25);
+  --toast-action: rgba(40, 30, 20, 0.06);
+  --toast-action-hover: rgba(40, 30, 20, 0.12);
+  --toast-action-border: rgba(40, 30, 20, 0.18);
+
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --shadow-modal: 0 12px 40px rgba(0, 0, 0, 0.22);
 }
 
 /* Follow the accent colour chosen in System Settings › Appearance. -apple-system-control-accent is
@@ -124,7 +260,19 @@
     --accent-soft-strong: color-mix(in srgb, var(--accent-system) 24%, transparent);
     --accent-border: color-mix(in srgb, var(--accent-system) 45%, transparent);
     --focus-ring: var(--accent-text);
-    --surface-selected: color-mix(in srgb, var(--accent-system) 30%, #1a1816);
+    --surface-selected: color-mix(in srgb, var(--accent-system) 30%, var(--surface-base));
+  }
+
+  /* On light surfaces the text and focus go darker instead of lighter. */
+  :root[data-theme='light'] {
+    --accent-fill: color-mix(in srgb, var(--accent-system) 90%, black);
+    --accent-fill-hover: color-mix(in srgb, var(--accent-system) 78%, black);
+    --accent-text: color-mix(in srgb, var(--accent-system) 78%, black);
+    --accent-soft: color-mix(in srgb, var(--accent-system) 11%, transparent);
+    --accent-soft-strong: color-mix(in srgb, var(--accent-system) 20%, transparent);
+    --accent-border: color-mix(in srgb, var(--accent-system) 45%, transparent);
+    --focus-ring: var(--accent-system);
+    --surface-selected: color-mix(in srgb, var(--accent-system) 20%, var(--surface-base));
   }
 }
 
@@ -133,11 +281,19 @@
   --surface-selected: #383430;
 }
 
+:root[data-theme='light'].window-inactive {
+  --surface-selected: #e5e3df;
+}
+
 /* Without macOS' vibrancy behind the transparent webview, a translucent sidebar shows GTK's or Windows' light
    window background; elsewhere the title bar is the OS's own, so there are no traffic lights to clear. */
 :root:not(.platform-mac) {
   --surface-sidebar: #211d1a;
   --traffic-light-inset: var(--inset-panel);
+}
+
+:root[data-theme='light']:not(.platform-mac) {
+  --surface-sidebar: #f2f1ee;
 }
 
 /* WebView2 draws Windows' classic grey scrollbars with arrow buttons. WebKit honours these rules too,

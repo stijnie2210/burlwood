@@ -581,7 +581,7 @@ async function saveAndStage() {
   min-height: 20px;
 }
 .cv-line:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-hover);
 }
 .cv-lines--ours .cv-line--selected {
   background: var(--ours-soft);

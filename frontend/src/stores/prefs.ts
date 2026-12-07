@@ -16,6 +16,7 @@ export const usePrefsStore = defineStore('prefs', () => {
     pullMode: 'ff',
     pruneOnFetch: false,
     stashIncludeUntracked: false,
+    theme: 'system',
   });
   const loaded = ref(false);
   const modalOpen = ref(false);

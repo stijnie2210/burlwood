@@ -1,4 +1,5 @@
 import type { GraphRow } from '../../stores/commits';
+import { themeVersion } from '../../utils/theme';
 
 const CELL_W = 14;
 const DOT_R = 4;
@@ -22,12 +23,12 @@ export function drawGraphCell(
 
   // Top half: incoming edges
   for (const e of row.edgesIn ?? []) {
-    drawSegment(ctx, e.fromCol, 0, e.toCol, midY, e.color);
+    drawSegment(ctx, e.fromCol, 0, e.toCol, midY, laneColor(e.colorIndex));
   }
 
   // Bottom half: outgoing edges
   for (const e of row.edges ?? []) {
-    drawSegment(ctx, e.fromCol, midY, e.toCol, cellH, e.color);
+    drawSegment(ctx, e.fromCol, midY, e.toCol, cellH, laneColor(e.colorIndex));
   }
 
   // Commit dot
@@ -41,7 +42,7 @@ export function drawGraphCell(
     ctx.arc(dotX, midY, DOT_R - 0.5, 0, Math.PI * 2);
     ctx.fillStyle = cssVar('--surface-base');
     ctx.fill();
-    ctx.strokeStyle = row.color;
+    ctx.strokeStyle = laneColor(row.colorIndex);
     ctx.lineWidth = 1.5;
     ctx.stroke();
     return;
@@ -51,7 +52,7 @@ export function drawGraphCell(
     return;
   }
   ctx.arc(dotX, midY, DOT_R, 0, Math.PI * 2);
-  ctx.fillStyle = row.color;
+  ctx.fillStyle = laneColor(row.colorIndex);
   ctx.fill();
   ctx.strokeStyle = cssVar('--surface-base');
   ctx.lineWidth = 1.5;
@@ -101,10 +102,20 @@ function drawSegment(
   ctx.stroke();
 }
 
-const cssVarCache = new Map<string, string>();
+function laneColor(index: number): string {
+  return cssVar(`--lane-${index}`);
+}
 
-// Canvas can't read CSS variables, so each token is resolved once from the root.
+const cssVarCache = new Map<string, string>();
+let cachedThemeVersion = -1;
+
+// Canvas can't read CSS variables, so each token is resolved once from the root and again after a
+// theme change. Reading themeVersion here also makes a row's draw effect re-run on that change.
 function cssVar(name: string): string {
+  if (cachedThemeVersion !== themeVersion.value) {
+    cssVarCache.clear();
+    cachedThemeVersion = themeVersion.value;
+  }
   const cached = cssVarCache.get(name);
   if (cached) {
     return cached;
