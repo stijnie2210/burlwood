@@ -1,9 +1,9 @@
-/* Modelled on Xcode's Default (Dark) syntax colours; green and red stay reserved for added and removed lines. */
+/* Colours are the --syntax-* tokens in style.css. */
 .token.comment,
 .token.prolog,
 .token.doctype,
 .token.cdata {
-  color: #85858c;
+  color: var(--syntax-comment);
   font-style: italic;
 }
 
@@ -11,7 +11,7 @@
 .token.operator,
 .token.entity,
 .token.url {
-  color: #b0b0b8;
+  color: var(--syntax-punctuation);
 }
 
 .token.property,
@@ -20,38 +20,38 @@
 .token.number,
 .token.constant,
 .token.symbol {
-  color: #d9c97c;
+  color: var(--syntax-constant);
 }
 
 .token.selector,
 .token.string,
 .token.char {
-  color: #e6a86b;
+  color: var(--syntax-string);
 }
 
 .token.attr-name,
 .token.builtin {
-  color: #dabaff;
+  color: var(--syntax-attribute);
 }
 
 .token.atrule,
 .token.attr-value,
 .token.keyword {
-  color: #ff7ab2;
+  color: var(--syntax-keyword);
 }
 
 .token.function {
-  color: #67b7a4;
+  color: var(--syntax-function);
 }
 
 .token.class-name {
-  color: #5dd8ff;
+  color: var(--syntax-type);
 }
 
 .token.regex,
 .token.important,
 .token.variable {
-  color: #a167e6;
+  color: var(--syntax-variable);
 }
 
 .token.inserted {

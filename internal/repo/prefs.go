@@ -17,6 +17,7 @@ type AppPrefs struct {
 	PullMode              string `json:"pullMode"`   // "fetch" | "ff" | "ff-only" | "rebase" — default action for the toolbar Pull button
 	PruneOnFetch          bool   `json:"pruneOnFetch"`
 	StashIncludeUntracked bool   `json:"stashIncludeUntracked"`
+	Theme                 string `json:"theme"` // "system" | "light" | "dark"
 }
 
 var (
@@ -34,6 +35,7 @@ func DefaultPrefs() AppPrefs {
 		DateFormat:            "relative",
 		PullMode:              "ff",
 		PruneOnFetch:          false,
+		Theme:                 "system",
 	}
 }
 
@@ -87,7 +89,7 @@ func SavePrefs(prefs AppPrefs) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(p, data, 0644); err != nil {
+	if err := writeFileAtomic(p, data, 0644); err != nil {
 		return err
 	}
 	saved := prefs

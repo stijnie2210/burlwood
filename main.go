@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"burlwood/internal/appearance"
 	"burlwood/internal/desktop"
 	"burlwood/internal/repo"
 )
@@ -40,27 +41,32 @@ func main() {
 
 	app.Menu.Set(buildMenu(app))
 
+	prefs, _ := repo.LoadPrefs()
+	// Wails can't read the system theme before Run, so "system" starts dark; applyTheme corrects it at startup.
+	theme := appearance.Resolve(prefs.Theme, true)
 	opts := application.WebviewWindowOptions{
 		Title:            "Burlwood",
 		Width:            1440,
 		Height:           900,
 		MinWidth:         960,
 		MinHeight:        600,
-		BackgroundColour: application.NewRGB(27, 27, 29),
+		BackgroundColour: windowBackground(theme),
 		// The toolbar row doubles as the title bar; the frontend marks it draggable and insets it for the traffic lights.
 		// The webview only turns transparent above the backdrop with -tags private_mac_apis (see build/darwin/Taskfile.yml).
 		Mac: application.MacWindow{
-			TitleBar: application.MacTitleBarHiddenInset,
-			Backdrop: application.MacBackdropTranslucent,
-			// The UI is dark-only, so the vibrancy material must be the dark one regardless of system appearance.
-			Appearance: application.NSAppearanceNameDarkAqua,
+			TitleBar:   application.MacTitleBarHiddenInset,
+			Backdrop:   application.MacBackdropTranslucent,
+			Appearance: macAppearance(prefs.Theme),
+		},
+		Windows: application.WindowsWindow{
+			Theme: windowsTheme(prefs.Theme),
 		},
 		UseApplicationMenu: true,
 		URL:                "/",
 	}
 	if runtime.GOOS == "darwin" {
 		// Transparent so the sidebar can show the window's vibrancy; every other area paints its own background.
-		opts.BackgroundColour = application.NewRGBA(27, 27, 29, 0)
+		opts.BackgroundColour.Alpha = 0
 	}
 	if prefs, err := repo.LoadWindowPrefs(); err == nil && prefs != nil {
 		opts.Width, opts.Height = prefs.Width, prefs.Height
@@ -79,6 +85,35 @@ func main() {
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// windowBackground shows before the page paints and behind it while resizing: --surface-base of each theme.
+func windowBackground(theme string) application.RGBA {
+	if theme == appearance.Light {
+		return application.NewRGB(251, 251, 250)
+	}
+	return application.NewRGB(26, 24, 22)
+}
+
+// macAppearance also sets the vibrancy material behind the sidebar; empty follows the system.
+func macAppearance(pref string) application.MacAppearanceType {
+	switch pref {
+	case appearance.Light:
+		return application.NSAppearanceNameAqua
+	case appearance.Dark:
+		return application.NSAppearanceNameDarkAqua
+	}
+	return ""
+}
+
+func windowsTheme(pref string) application.Theme {
+	switch pref {
+	case appearance.Light:
+		return application.Light
+	case appearance.Dark:
+		return application.Dark
+	}
+	return application.SystemDefault
 }
 
 const repoURL = "https://github.com/stijnie2210/burlwood"

@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"burlwood/internal/appearance"
 	"burlwood/internal/gitcli"
 	"burlwood/internal/graph"
 	"burlwood/internal/repo"
@@ -28,6 +31,33 @@ func NewApp() *App {
 func (a *App) attach(app *application.App, window *application.WebviewWindow) {
 	a.app = app
 	a.window = window
+	app.Event.OnApplicationEvent(events.Common.ThemeChanged, func(*application.ApplicationEvent) {
+		a.applyTheme()
+	})
+	appearance.WatchSystem(a.applyTheme)
+	// Not ApplicationStarted: WebView2 can't take a background colour until the page's runtime is up.
+	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		a.applyTheme()
+	})
+}
+
+// GetTheme is the theme the frontend draws: "light" or "dark".
+func (a *App) GetTheme() string {
+	prefs, _ := repo.LoadPrefs()
+	return appearance.Resolve(prefs.Theme, a.app.Env.IsDarkMode())
+}
+
+// applyTheme keeps the native window (title bar, vibrancy) and the frontend on the same theme.
+func (a *App) applyTheme() {
+	prefs, _ := repo.LoadPrefs()
+	theme := appearance.Resolve(prefs.Theme, a.app.Env.IsDarkMode())
+	application.InvokeSync(func() {
+		appearance.ApplyToWindow(a.window.NativeWindow(), prefs.Theme, theme == appearance.Dark)
+	})
+	if runtime.GOOS != "darwin" {
+		a.window.SetBackgroundColour(windowBackground(theme))
+	}
+	a.app.Event.Emit("burlwood:theme", theme)
 }
 
 // Returns the repository root, which differs from path when a subfolder was picked.
@@ -412,7 +442,14 @@ func (a *App) GetPrefs() (repo.AppPrefs, error) {
 }
 
 func (a *App) SavePrefs(prefs repo.AppPrefs) error {
-	return repo.SavePrefs(prefs)
+	old, _ := repo.LoadPrefs()
+	if err := repo.SavePrefs(prefs); err != nil {
+		return err
+	}
+	if old.Theme != prefs.Theme {
+		a.applyTheme()
+	}
+	return nil
 }
 
 func (a *App) StashFile(repoPath, filePath string) error {

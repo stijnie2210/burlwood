@@ -24,7 +24,7 @@ test.describe('Stash untracked files', () => {
     await toggle.focus();
     await page.keyboard.press('Space');
     await expect(toggle).toBeChecked();
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.keyboard.press('Escape');
 
     await stashButton.click();
     await expect.poll(() => existsSync(join(repo, 'new.txt'))).toBe(false);

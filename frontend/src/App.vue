@@ -3,6 +3,7 @@ import { shortcut } from './utils/platform';
 import { onMounted, onUnmounted, ref, watch, type Ref, computed, nextTick } from 'vue';
 import { Events } from '@wailsio/runtime';
 import { useDetailWidth } from './composables/useDetailWidth';
+import { isDialogOpen } from './composables/useDialog';
 import TabBar from './components/layout/TabBar.vue';
 import ToolBar from './components/layout/ToolBar.vue';
 import Sidebar from './components/layout/Sidebar.vue';
@@ -224,6 +225,10 @@ function onShowCommit(e: Event) {
 
 function onGlobalKeyDown(e: KeyboardEvent) {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+    return;
+  }
+  // #app is inert behind a dialog, but keydown still reaches this window listener.
+  if (isDialogOpen()) {
     return;
   }
   if (!e.metaKey && !e.ctrlKey) {

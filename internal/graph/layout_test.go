@@ -25,8 +25,8 @@ func TestBuildGraph_SingleRootCommit(t *testing.T) {
 	if r.Column != 0 {
 		t.Errorf("root commit: column = %d, want 0", r.Column)
 	}
-	if r.Color == "" {
-		t.Error("root commit: color should be assigned")
+	if r.ColorIndex != 0 {
+		t.Errorf("root commit: colorIndex = %d, want 0 (first lane colour)", r.ColorIndex)
 	}
 	if len(r.Edges) != 0 {
 		t.Errorf("root commit: edges = %v, want none", r.Edges)

@@ -715,7 +715,7 @@ async function confirmBranch() {
 .view-switch-btn.active {
   background: var(--surface-control-hover);
   color: var(--text-primary);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-control);
 }
 
 .view-switch-badge {

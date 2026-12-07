@@ -104,6 +104,18 @@ tasks:
     cmds:
       - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename windows/icon.ico
 
+  # Not a build dependency: compiling a .icon needs Xcode 26's actool, which CI runners may not have, so
+  # darwin/Assets.car is committed. Run this after editing appicon.icon (Icon Composer opens it too).
+  generate:icons:composer:
+    summary: Compiles the adaptive macOS 26 icon (appicon.icon) into darwin/Assets.car
+    dir: build
+    cmds:
+      - rm -rf .icon-out && mkdir .icon-out
+      - wails3 generate icons -input appicon.png -iconcomposerinput appicon.icon -macassetdir .icon-out -windowsfilename .icon-out/icon.ico
+      # actool's icons.icns stops at 256 px, so the one from appicon.png stays the fallback for older macOS.
+      - mv .icon-out/Assets.car darwin/Assets.car
+      - rm -rf .icon-out
+
   dev:frontend:
     summary: Runs the frontend in development mode
     deps:

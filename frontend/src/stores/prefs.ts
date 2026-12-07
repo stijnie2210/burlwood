@@ -16,6 +16,7 @@ export const usePrefsStore = defineStore('prefs', () => {
     pullMode: 'ff',
     pruneOnFetch: false,
     stashIncludeUntracked: false,
+    theme: 'system',
   });
   const loaded = ref(false);
   const modalOpen = ref(false);
@@ -33,10 +34,19 @@ export const usePrefsStore = defineStore('prefs', () => {
     }
   }
 
+  // Applied before the write so quick successive changes (Settings saves each one) build on each other.
   async function save(updates: Partial<AppPrefs>) {
-    const next = { ...prefs.value, ...updates };
-    await SavePrefs(next);
+    const previous = prefs.value;
+    const next = { ...previous, ...updates };
     prefs.value = next;
+    try {
+      await SavePrefs(next);
+    } catch (e) {
+      if (prefs.value === next) {
+        prefs.value = previous;
+      }
+      throw e;
+    }
   }
 
   function openModal() {

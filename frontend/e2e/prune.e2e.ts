@@ -73,7 +73,7 @@ test.describe('Prune', () => {
     await toggle.focus();
     await page.keyboard.press('Space');
     await expect(toggle).toBeChecked();
-    await page.getByRole('button', { name: 'Save' }).click();
+    await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Fetch', exact: true }).first().click();
     await expect(remoteBranch(page, 'gone')).toHaveCount(0);

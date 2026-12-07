@@ -31,6 +31,8 @@ After adding Go methods to `App` or new structs crossing the boundary, `wails3 d
 
 Builds run through Taskfiles: `Taskfile.yml` and `build/{darwin,windows,linux}/Taskfile.yml`, trimmed from the `wails3 init` template. `build/config.yml` holds the product info that `wails3 task common:update:build-assets` renders into `build/darwin/Info*.plist` and `build/windows/`. macOS builds always add `-tags private_mac_apis`: without it the webview stays opaque and the sidebar loses its vibrancy. Linux builds use GTK 4 / WebKitGTK 6.0 (Wails' default; the `gtk3` tag goes away in v3.1).
 
+App icon: `build/appicon.png` → `icons.icns` (macOS 12–25) and `icon.ico`. The adaptive macOS 26 icon (light, dark, tinted, clear) is `build/appicon.icon`, an Icon Composer file with SVG layers (grain, rings, graph, knots) cut from `assets/brand/burlwood-icon.svg` over a gradient fill. Dark mode follows Apple's dark icons, one bold mark on a near-black tile: the grain lines are hidden, the rings are wood-coloured and the knots heartwood. It compiles to the committed `build/darwin/Assets.car` with `wails3 task common:generate:icons:composer` (needs Xcode 26+, so it isn't part of the build); the bundle tasks add `CFBundleIconName` with `plutil`, since `update:build-assets` regenerates Info.plist without it.
+
 ## End-to-end tests
 
 `frontend/e2e/*.e2e.ts` drive the real app: Go backend, system git, real repos. Wails' server mode (`go build -tags server`)
@@ -107,9 +109,10 @@ internal/repo/
   manager.go                        Manager{map[string]*git.Repository}; Open/Close/Get
                                     RecentEntry → ~/Library/Application Support/burlwood/repos.json; ListRecentRepos drops repos that are gone
                                     and duplicates (on Windows a folder spelled with either slash or another case is one repo)
-  prefs.go / session.go /           AppPrefs (editor, auto-fetch, prune on fetch, stash untracked, graph limit, diff context, date format, pull mode),
+  prefs.go / session.go /           AppPrefs (editor, auto-fetch, prune on fetch, stash untracked, graph limit, diff context, date format, pull mode, theme),
     windowprefs.go                  open tabs + active tab, window frame — JSON files next to repos.json
-  configdir.go                      configPath(): the settings folder; moves the pre-rename `gitgood` folder once
+  configdir.go                      configPath(): the settings folder; moves the pre-rename `gitgood` folder once;
+                                    writeFileAtomic (prefs.json: Settings writes it on every change)
   branches.go                       ListBranches (for-each-ref), GetAheadBehind; BranchInfo.worktree names another
                                     worktree that has the branch checked out (%(worktreepath)), .upstream its tracked branch;
                                     DeleteBranch returns name/hash/upstream so RestoreBranch can undo it
@@ -147,6 +150,10 @@ internal/repo/
   staging.go                        StageHunk/UnstageHunk/DiscardHunk (accept patch string from frontend), UndoDiscard,
                                     DiscardFiles/UndoDiscards (Discard All: snapshots every file before touching any),
                                     FetchAll, Commit, GetAmendInfo; BuildHunkPatch (test reference for the TS version)
+internal/appearance/
+  appearance.go                     Resolve(pref, systemDark) → "light" | "dark"
+  native_*.go                       ApplyToWindow: the native window's theme per OS (no-op on Windows and in server builds)
+  watch_linux.go                    WatchSystem: the portal's color-scheme changes (Wails misses them under GTK 4)
 internal/desktop/
   appimage.go                       Run as an AppImage on Linux ($APPIMAGE): writes ~/.local/share/applications/burlwood.desktop
                                     + icon, so GNOME on Wayland shows the icon; skipped when another entry already launches it.
@@ -154,13 +161,15 @@ internal/desktop/
                                     StartupWMClass in both .desktop files equal to it, or the dock shows a generic icon
 internal/graph/
   layout.go                         BuildGraph() — greedy lane assignment
-                                    GraphRow{hash, column, color, edgesIn, edges, maxColumn}
+                                    GraphRow{hash, column, colorIndex, edgesIn, edges, maxColumn}; colorIndex picks --lane-N
 frontend/src/
   App.vue                           Root: ToolBar (title-bar row, v-model:view-mode) + TabBar (2+ repos only)
                                     + RepoPicker + resizable Sidebar + main panel; viewMode ref ('commits'|'staging')
   composables/
     useContextMenu.ts               clampMenuPosition(el, x, y), handleMenuKeydown (↑/↓/Esc), menuEventFor (Shift+F10)
-    useDialog.ts                    Esc, initial focus, Tab trap and focus return for modals
+    useDialog.ts                    Esc, initial focus, Tab trap and focus return for modals; makes #app inert while one
+                                    is open (dialogs teleport to <body>), isDialogOpen() for the global shortcuts. WebKit's
+                                    Tab skips buttons by default, so focus that leaves the dialog is sent back
     useLineBudget.ts                renders the first 2000 diff lines until "Show more"; hunk actions keep the full hunk
     usePush.ts                      pushWithFeedback: names the destination; rejection → red "Force push (with lease)" toast
     useDetailWidth.ts               shared, localStorage-backed width of the detail / file-list panel
@@ -176,7 +185,9 @@ frontend/src/
     initials.ts                     author initials for the avatar circles
     folders.ts                      parentDir, orderByFolder (commit diffs are stored in folder order)
     platform.ts                     mac | windows | linux (sets :root.platform-*), shortcut() → ⌘F or Ctrl+F for UI hints
+    theme.ts                        themeVersion: bump it (notifyThemeChanged) when tokens change so the graph canvas repaints
   App.smoke.test.ts                 mounts the whole app on stubbed Wails bindings — catches setup-time crashes
+  theme.contrast.test.ts            WCAG contrast of the colour tokens in both themes, read from style.css
   assets/labels.css                 ref/tag/stash label pills, rendered by graph/RefLabel.vue
   assets/fonts/                     Bricolage Grotesque subset for the welcome wordmark only (SIL OFL)
   stores/
@@ -188,7 +199,7 @@ frontend/src/
     staging.ts                      files[], unstagedFiles, stagedFiles, diff[]
                                     buildHunkPatch() — constructs patch string for git apply
     stash.ts                        stash list for the sidebar
-    prefs.ts                        AppPrefs + Preferences modal open state
+    prefs.ts                        AppPrefs + Preferences modal open state; save() applies before writing, reverts on failure
     toast.ts                        toast queue (ToastStack); workingTreeHint: a "stopped on a conflict" toast that stays until
                                     the Working Tree opens (App.vue calls setWorkingTreeOpen), so it never covers Save & Stage
     logModal.ts                     title/content for LogViewerModal (full git output)
@@ -203,7 +214,8 @@ frontend/src/
     layout/Sidebar.vue              Branches, worktrees (only with linked ones), remotes grouped per remote, tags, stashes
                                     (collapsible sections); arrow keys move between options with the same data-list —
                                     width set by App.vue via :style
-    layout/PreferencesModal.vue     Edits AppPrefs (stores/prefs.ts)
+    layout/PreferencesModal.vue     Settings (⌘,): every change saves at once, as in macOS; no Save/Cancel. The editor
+                                    command saves on blur, Return, a preset or closing. A save error shows as a toast
     layout/LogViewerModal.vue       Full git output with Copy (stores/logModal.ts)
     layout/ToastStack.vue           Renders stores/toast.ts
     graph/CommitGraph.vue           @tanstack/vue-virtual virtualizer; canvas-per-row; resizable graph column
@@ -262,11 +274,16 @@ Four text sizes, as tokens: `--text-meta` 11 (labels, hashes, line numbers), `--
 ### Color theme
 All colours are semantic tokens in `style.css`; never hard-code hex in components. Neutral macOS-style greys, colour only where it means something:
 - Surfaces: `--surface-sunken` (diffs) → `-base` (canvas) → `-raised` (bars in panels) → `-chrome` (sidebar, tab bar, toolbar) → `-overlay` (menus, modals, toasts); plus `-field`, `-control`, `-hover`, `-selected`
-- Text: `--text-primary` / `-secondary` / `-tertiary` (all ≥4.5:1 on every surface), `--text-on-accent`
+- Text: `--text-primary` / `-secondary` / `-tertiary` (all ≥4.5:1 on every surface), `--text-on-accent`. `theme.contrast.test.ts` reads both token sets from `style.css` and checks text, git-meaning and syntax colours (4.5:1) and lanes (3:1); run it after any colour change
 - Accent: derived from the macOS accent colour (`--accent-system` = `-apple-system-control-accent`, blue fallback): `--accent-fill` for primary buttons and menu hover, `--accent-text`, `--focus-ring`; `html.window-inactive` greys the selection
 - Window is translucent (Mac options in main.go); the webview background is transparent, so every area except the sidebar (`--surface-sidebar`) must paint its own background. Other platforms have no vibrancy: `:root:not(.platform-mac)` makes the sidebar opaque and drops the traffic-light inset (`utils/platform.ts` sets the class). Controls use `cursor: default`, never `pointer`
 - Git meaning: `--add` / `--del` (+ `-fg`, `-line-bg`), `--modified`, `--untracked`, `--ours` / `--theirs`, `--tag`, `--stash`; `--danger*` and `--warning*` for destructive and in-progress states
-- Graph lanes (`internal/graph/layout.go`) are muted and avoid the add/del hues; syntax colours in `assets/prism-theme.css` follow Xcode's dark theme
+- Graph lanes are `--lane-0…6` (muted, clear of the add/del hues); `internal/graph/layout.go` only hands out the index. The canvas caches resolved tokens until `themeVersion` (`utils/theme.ts`) changes
+- Syntax: `--syntax-*`, used by `assets/prism-theme.css`, after Xcode's Default (Dark) and (Light). Also `--scrim` (modal backdrops), `--shadow-control`, `--toast-action*`
+- Themes: `:root` holds the dark tokens, `:root[data-theme='light']` overrides them (plus light versions of the accent `@supports` block, `window-inactive` and the non-Mac sidebar). No component may hold a colour literal
+- Settings › Appearance (`AppPrefs.theme`: system | light | dark; default system). Go resolves it (`internal/appearance`, `App.GetTheme`), sets the native window and emits `burlwood:theme` ("light" | "dark") on a pref change, a system change and `WindowRuntimeReady`; `main.ts` applies it before mounting (`utils/theme.ts` `applyTheme`)
+- Native window per OS (`internal/appearance/native_*.go`), right at every launch: macOS sets the NSWindow appearance (nil = system; it also picks the sidebar's vibrancy material) and follows live. Linux sets GTK's `gtk-interface-color-scheme` when GTK has it (checked at runtime: release builds use older GTK headers; DEFAULT under System, so GTK follows the desktop) and `prefer-dark` for an explicit choice; on COSMIC (GTK 4.22) an explicit choice against the desktop's theme doesn't reach the title bar at all. Windows does nothing at runtime: Wails paints the menu bar itself and only themes it when the window is created (`WindowsWindow.Theme`). Settings says how per platform; the content always switches at once
+- Linux: Wails' GTK 4 build never fires `ThemeChanged`, so `appearance.WatchSystem` listens to the portal's `SettingChanged` itself (godbus)
 
 ### Conflict resolution flow (`internal/repo/conflict.go`)
 `GetMergeKind()` checks for `MERGE_HEAD` / `CHERRY_PICK_HEAD` / `REVERT_HEAD` (`IsInMerge()` is any of them); the Working Tree banner and Abort name the operation, and `AbortMerge()` runs its own `--abort`. `GetConflictContent()` calls `git show :1:/:2:/:3:` for base/ours/theirs plus reads the working file (with markers). `ResolveConflict()` writes the file and stages it.
@@ -346,3 +363,4 @@ Right-click on any file item (conflicts, unstaged, staged). Items are contextual
 - Copy hash gives no feedback when the clipboard write fails; select-by-hash and copy-hash each exist twice
   (CommitGraph/CommitDetail, Sidebar selectTag/selectStash)
 - ListTags peels nested annotated tags one level only, and a tag that shares a branch's name shows as `tags/<name>`
+- Windows under System: when the OS switches to dark while Burlwood runs, Wails leaves the menu bar's items drawn in dark text until each is hovered (a missing redraw in Wails, not ours)

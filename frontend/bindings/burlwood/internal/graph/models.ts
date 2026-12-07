@@ -4,7 +4,7 @@
 export interface GraphEdge {
     "fromCol": number;
     "toCol": number;
-    "color": string;
+    "colorIndex": number;
 }
 
 export interface GraphRow {
@@ -17,7 +17,7 @@ export interface GraphRow {
     "parentHashes": string[] | null;
     "labels": Label[] | null;
     "column": number;
-    "color": string;
+    "colorIndex": number;
     "edgesIn": GraphEdge[] | null;
     "edges": GraphEdge[] | null;
     "maxColumn": number;
