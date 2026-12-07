@@ -14,6 +14,11 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # internal/appearance sets GTK's colour scheme through cgo on Linux, so it needs GTK 4's headers to build.
+      - name: Install GTK headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev
       - name: Test
         run: go test ./internal/...
       - name: Vet
