@@ -224,10 +224,11 @@ frontend/src/
                                     (menu bar and App.vue's ⌘ shortcuts reach Pull/Push/New Branch/Stash/Pop via the
                                     'burlwood:toolbar' event; main.go's buildMenu lists every shortcut but ⌘1–9 for tabs
                                     and the ⌘[ / ⌘] / ⌘⇧[ / ⌘⇧] aliases of Previous/Next Tab, which App.vue handles)
-                                    Commits|Working Tree segmented control, icon-only git actions (tooltips +
-                                    aria-labels), Find commit field (⌘F via the 'burlwood:find' event), Settings.
+                                    Commits|Working Tree segmented control, git actions with a label under each icon
+                                    (tooltips + aria-labels), Find commit field (⌘F via the 'burlwood:find' event), Settings.
                                     Narrow windows (min 960): the left side keeps a fixed 440px minimum (repo and branch
-                                    names truncate first); ≤1100px Find is a magnifier that opens over the git buttons
+                                    names truncate first); ≤1100px the git actions drop their labels and Find is a
+                                    magnifier that opens over the git buttons
     layout/TabBar.vue               Repo tabs; only rendered with 2+ repos. A real tablist: roving tabindex, ←/→/Home/End
                                     move focus, Enter opens, Delete closes; the × is out of the tab order; the workspace in
                                     App.vue is the tabpanel. Middle-click closes. Overflow scrolls (wheel too), fades the

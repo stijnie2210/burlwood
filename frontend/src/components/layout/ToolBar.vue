@@ -333,6 +333,7 @@ async function confirmBranch() {
               <polyline points="5,10 9,14 13,10" />
             </svg>
           </span>
+          <span class="tbtn-label">Fetch</span>
         </button>
         <div ref="pullMenuEl" class="pull-btn-wrap">
           <button
@@ -374,6 +375,7 @@ async function confirmBranch() {
                 <polyline points="5,9 9,14 13,9" />
               </svg>
             </span>
+            <span class="tbtn-label">{{ pullMode === 'fetch' ? 'Fetch' : 'Pull' }}</span>
           </button>
           <button
             class="pull-mode-toggle"
@@ -424,6 +426,7 @@ async function confirmBranch() {
               <polyline points="5,9 9,4 13,9" />
             </svg>
           </span>
+          <span class="tbtn-label">Push</span>
         </button>
       </div>
 
@@ -454,6 +457,7 @@ async function confirmBranch() {
               <path d="M13 6 C13 10 5 10 5 12" />
             </svg>
           </span>
+          <span class="tbtn-label">Branch</span>
         </button>
 
         <!-- Branch name popover -->
@@ -497,6 +501,7 @@ async function confirmBranch() {
               <polyline points="6,7 9,10 12,7" />
             </svg>
           </span>
+          <span class="tbtn-label">Stash</span>
         </button>
         <button
           class="tbtn"
@@ -522,6 +527,7 @@ async function confirmBranch() {
               <polyline points="6,5 9,2 12,5" />
             </svg>
           </span>
+          <span class="tbtn-label">Pop</span>
         </button>
       </div>
 
@@ -549,6 +555,7 @@ async function confirmBranch() {
               <line x1="10" y1="12" x2="15" y2="12" />
             </svg>
           </span>
+          <span class="tbtn-label">Terminal</span>
         </button>
       </div>
 
@@ -920,11 +927,13 @@ async function confirmBranch() {
 
 .tbtn {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 28px;
-  padding: 0;
+  gap: 3px;
+  min-width: 46px;
+  height: 42px;
+  padding: 0 6px;
   border: none;
   background: transparent;
   border-radius: 6px;
@@ -955,6 +964,24 @@ async function confirmBranch() {
   align-items: center;
   justify-content: center;
   line-height: 0;
+}
+
+.tbtn-label {
+  font-size: var(--text-meta);
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+/* Same breakpoint as the Find field: below it the labels would push the toolbar past the window. */
+@media (max-width: 1100px) {
+  .tbtn {
+    min-width: 34px;
+    height: 28px;
+    padding: 0;
+  }
+  .tbtn-label {
+    display: none;
+  }
 }
 
 /* Spin animation for loading state */
