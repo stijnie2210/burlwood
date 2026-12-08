@@ -241,6 +241,10 @@ The form language is square cut. Inlays, frames, stamps, the cutting list and th
 - The final "Not yet" row is set off by a 2px dashed rule at 45%, and it names honestly what is missing.
 - Under 720px the head is hidden and each row restacks into a block.
 
+### Weights Table
+- Leaf 06 ("Weigh it."): a real `<table>` in the cutting list's materials (sapwood paper, 2px heartwood header rule, 22% row rules), with two columns that stay a table on mobile. The app column has the name in 19px bold with its version in mono, and under it how it is built and where it runs in 15px. The memory column has the figure in mono and a 10px bar scaled to the heaviest app: heartwood at 45%, full heartwood for Burlwood.
+- The figures are measured by hand and written into the page, not fetched. The paragraph under the table names how they were measured (repo, window size, wait, median of three, machine) and says plainly where Burlwood is not the lightest.
+
 ### Platform Panels
 - Three equal panels share one sapwood plate inside a 2px heartwood rule, divided by 2px heartwood rules (horizontal when stacked).
 - Each panel is a column with a 14px gap: a 30px name, short instructions, command blocks, then a solid download button pinned to the bottom (`margin-top: auto`), so the buttons align across panels.

@@ -31,6 +31,15 @@ const cuttingList = [
   ['Build', 'One native binary: Go and Vue 3 in the system webview. No Electron, no local web server'],
 ];
 
+// Measured 2026-12-08, see the note under the table. Update by hand: these are not live.
+const weights = [
+  { app: 'Fork', version: '2.70.2', build: 'Native', runs: 'macOS, Windows', mb: 105 },
+  { app: 'Sourcetree', version: '4.2.21', build: 'Native', runs: 'macOS, Windows', mb: 192 },
+  { app: 'Burlwood', version: '1.2.0', build: 'System webview', runs: 'macOS, Linux, Windows', mb: 239 },
+  { app: 'GitKraken', version: '12.7.1', build: 'Electron', runs: 'macOS, Linux, Windows', mb: 968 },
+];
+const heaviest = Math.max(...weights.map((w) => w.mb));
+
 // The main knot pushes the grain wide enough that every line bends around the burl figure instead of crossing it.
 const heroKnots = [
   { x: 800, y: 400, rx: 300, ry: 120 },
@@ -222,9 +231,60 @@ const installKnots = [
       </div>
     </section>
 
+    <section class="leaf" id="memory" aria-labelledby="memory-title">
+      <span class="stamp leaf-stamp" aria-hidden="true">LEAF 06</span>
+      <div class="leaf-inner">
+        <h2 id="memory-title">Weigh it.</h2>
+        <p class="leaf-intro">
+          Memory with one repository open: the app and every helper process it starts, added together.
+          Activity Monitor lists those separately, under names like <code>com.apple.WebKit.WebContent</code> or <code>GitKraken Helper</code>.
+        </p>
+        <table class="weights" aria-labelledby="memory-title">
+          <thead>
+            <tr>
+              <th scope="col">App</th>
+              <th scope="col">Memory</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              weights.map((w) => (
+                <tr class:list={{ ours: w.app === 'Burlwood' }}>
+                  <th scope="row">
+                    <span class="weight-app">
+                      {w.app} <code>{w.version}</code>
+                    </span>
+                    <span class="weight-build">
+                      {w.build} · {w.runs}
+                    </span>
+                  </th>
+                  <td>
+                    <span class="weight-mb">{w.mb} MB</span>
+                    <span class="weight-bar" style={`--share: ${(w.mb / heaviest) * 100}%`} aria-hidden="true" />
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <div class="weights-copy">
+          <p>
+            Fork and Sourcetree are native apps, written separately for macOS and Windows, and they use less.
+            Burlwood is one codebase in the system's own webview, which is how it runs on Linux too; that web page is
+            most of its memory. Next to GitKraken, the other client that runs on all three, it needs about a
+            quarter.
+          </p>
+          <p class="weights-method">
+            Measured on 8 December 2026: vuejs/core (10,178 commits) open in a 1728×1084 window, 30 seconds after
+            launch, the median of three runs, on an M5 Pro Mac with macOS 27.2.
+          </p>
+        </div>
+      </div>
+    </section>
+
     <section class="veneer" id="install" aria-labelledby="install-title">
       <Grain class="install-grain" width={1600} height={1000} knots={installKnots} gap={64} />
-      <span class="stamp leaf-stamp" aria-hidden="true">LEAF 06</span>
+      <span class="stamp leaf-stamp" aria-hidden="true">LEAF 07</span>
       <div class="leaf-inner">
         <h2 id="install-title">Take a leaf.</h2>
         <p class="leaf-intro">
@@ -630,6 +690,94 @@ sudo pacman -S webkitgtk-6.0</code></pre>
     border-top: 2px dashed rgba(42, 26, 16, 0.45);
   }
 
+  .weights {
+    width: 100%;
+    max-width: 52em;
+    border-collapse: collapse;
+    background: var(--sapwood);
+    color: var(--heartwood);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+
+  .weights thead th {
+    padding: 14px 24px;
+    border-bottom: 2px solid var(--heartwood);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .weights tbody th,
+  .weights td {
+    padding: 15px 24px;
+    border-bottom: 1px solid rgba(42, 26, 16, 0.22);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .weights tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .weights tbody th {
+    width: 46%;
+    font-weight: 400;
+  }
+
+  .weight-app {
+    display: block;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .weight-app code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .weight-build {
+    display: block;
+    font-size: 15px;
+  }
+
+  .weight-mb {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .weight-bar {
+    display: block;
+    width: var(--share);
+    height: 10px;
+    margin-top: 6px;
+    background: rgba(42, 26, 16, 0.45);
+  }
+
+  .weights .ours .weight-bar {
+    background: var(--heartwood);
+  }
+
+  .weights-copy {
+    max-width: 52em;
+    margin-top: 28px;
+  }
+
+  .weights-copy p {
+    max-width: var(--measure);
+    color: var(--sapwood-dim);
+  }
+
+  .weights-copy .weights-method {
+    margin-top: 16px;
+    font-size: 15px;
+  }
+
   .veneer {
     isolation: isolate;
     overflow: hidden;
@@ -858,6 +1006,12 @@ sudo pacman -S webkitgtk-6.0</code></pre>
         rgba(0, 0, 0, 0.12) 62%,
         #000 100%
       );
+    }
+
+    .weights thead th,
+    .weights tbody th,
+    .weights td {
+      padding: 14px 16px;
     }
 
     .cutting-list thead {
