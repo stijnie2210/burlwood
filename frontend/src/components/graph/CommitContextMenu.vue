@@ -13,7 +13,7 @@ import { useBranchesStore } from '../../stores/branches';
 import { useStagingStore } from '../../stores/staging';
 import { useReposStore } from '../../stores/repos';
 import { useInteractiveRebaseStore } from '../../stores/interactiveRebase';
-import { shortcut } from '../../utils/platform';
+import { viewShortcut } from '../../utils/platform';
 import {
   CheckoutRef,
   GetCommitMessage,
@@ -245,7 +245,7 @@ async function cherryPick(commitImmediately: boolean) {
       toast.success(`${onto} already has the changes from ${short}`);
     } else {
       toast.workingTreeHint(
-        `Cherry-picking ${short} stopped on a conflict. Resolve it in the Working Tree (${shortcut('2')}), then commit.`
+        `Cherry-picking ${short} stopped on a conflict. Resolve it in the Working Tree (${viewShortcut(2)}), then commit.`
       );
     }
   } catch (e) {

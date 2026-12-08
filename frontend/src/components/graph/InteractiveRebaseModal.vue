@@ -7,7 +7,7 @@ import { useCommitsStore } from '../../stores/commits';
 import { useReposStore } from '../../stores/repos';
 import { useStagingStore } from '../../stores/staging';
 import { useToastStore } from '../../stores/toast';
-import { shortcut } from '../../utils/platform';
+import { viewShortcut } from '../../utils/platform';
 import { squashTarget, type RebaseAction } from '../../utils/rebasePlan';
 import { UndoInteractiveRebase } from '../../../bindings/burlwood/app';
 import { InteractiveRebaseOutcome } from '../../../bindings/burlwood/internal/repo/models';
@@ -90,7 +90,7 @@ async function start() {
     await reloadRepo(repo);
     if (result.outcome === InteractiveRebaseOutcome.InteractiveRebaseStopped) {
       toast.workingTreeHint(
-        `The rebase of ${branch} stopped on a conflict. Resolve it in the Working Tree (${shortcut('2')}), then continue.`
+        `The rebase of ${branch} stopped on a conflict. Resolve it in the Working Tree (${viewShortcut(2)}), then continue.`
       );
       return;
     }

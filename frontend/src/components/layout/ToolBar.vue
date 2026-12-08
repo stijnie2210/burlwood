@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shortcut } from '../../utils/platform';
+import { shortcut, viewShortcut } from '../../utils/platform';
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { useReposStore } from '../../stores/repos';
 import { useCommitsStore } from '../../stores/commits';
@@ -240,6 +240,7 @@ async function confirmBranch() {
           @click="picker.toggle($event.currentTarget as HTMLElement)"
         >
           <span class="repo-btn-name">{{ repos.activeRepo?.name ?? 'Open Repository' }}</span>
+          <span v-if="repos.activeHint" class="repo-btn-hint">— {{ repos.activeHint }}</span>
           <svg width="8" height="5" viewBox="0 0 8 5" aria-hidden="true">
             <path d="M0.5 0.5L4 4L7.5 0.5" fill="none" stroke="currentColor" stroke-width="1.3" />
           </svg>
@@ -286,7 +287,7 @@ async function confirmBranch() {
             role="tab"
             :class="{ active: viewMode === 'commits' }"
             :aria-selected="viewMode === 'commits'"
-            :title="`Commits (${shortcut('1')})`"
+            :title="`Commits (${viewShortcut(1)})`"
             @click="viewMode = 'commits'"
           >
             Commits
@@ -296,7 +297,7 @@ async function confirmBranch() {
             role="tab"
             :class="{ active: viewMode === 'staging' }"
             :aria-selected="viewMode === 'staging'"
-            :title="`Working Tree (${shortcut('2')})`"
+            :title="`Working Tree (${viewShortcut(2)})`"
             @click="viewMode = 'staging'"
           >
             Working Tree
@@ -552,7 +553,14 @@ async function confirmBranch() {
       </div>
 
       <div class="toolbar-side toolbar-side--right">
-        <label v-if="repos.activeRepo" class="find-field">
+        <label
+          v-if="repos.activeRepo"
+          class="find-field"
+          :class="{ 'has-query': commits.searchQuery }"
+          :title="
+            commits.searchQuery ? `Find: ${commits.searchQuery}` : `Find commit (${shortcut('F')})`
+          "
+        >
           <svg
             width="13"
             height="13"
@@ -646,14 +654,19 @@ async function confirmBranch() {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  /* min-width: auto would measure the names untruncated; 440 = repo 72 + chip 96 + view switch + gaps. */
+  min-width: 440px;
+}
+
+.toolbar-inner.no-repo .toolbar-side--left {
+  min-width: 0;
 }
 
 .repo-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
-  min-width: 0;
+  min-width: 72px;
   max-width: 200px;
   height: 28px;
   padding: 0 var(--space-2);
@@ -671,9 +684,19 @@ async function confirmBranch() {
 }
 
 .repo-btn-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.repo-btn-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  color: var(--text-secondary);
 }
 
 .repo-btn svg {
@@ -753,8 +776,9 @@ async function confirmBranch() {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
+  min-width: 96px;
   max-width: 240px;
+  overflow: hidden;
   height: 26px;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -824,6 +848,56 @@ async function confirmBranch() {
 }
 .find-field:focus-within kbd {
   display: none;
+}
+
+/* Its 32px slot stays in place, so opening the field moves nothing else. */
+@media (max-width: 1100px) {
+  .find-field {
+    position: relative;
+    flex: 0 0 32px;
+    justify-content: center;
+    min-width: 32px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  .find-field:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+  }
+  .find-field.has-query {
+    color: var(--accent-text);
+  }
+  .find-field:focus-within {
+    border-color: transparent;
+  }
+  .find-field svg {
+    position: relative;
+    z-index: 3;
+  }
+  .find-field kbd {
+    display: none;
+  }
+  .find-field input {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    z-index: 2;
+    width: 0;
+    height: 28px;
+    padding: 0;
+    opacity: 0;
+  }
+  .find-field:focus-within input {
+    width: 240px;
+    padding: 0 32px 0 var(--space-2);
+    border: 1px solid var(--focus-ring);
+    border-radius: 7px;
+    background: var(--surface-field);
+    box-shadow: var(--shadow-popover);
+    opacity: 1;
+  }
 }
 
 .icon-btn {

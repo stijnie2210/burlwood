@@ -8,11 +8,11 @@ import { platform, shortcut } from '../../utils/platform';
 import { useReposStore } from '../../stores/repos';
 import { useBranchesStore } from '../../stores/branches';
 import { useCommitsStore } from '../../stores/commits';
-import { useStagingStore, isConflictedFile } from '../../stores/staging';
+import { useStagingStore, isConflictedFile, emptyDraft } from '../../stores/staging';
 import { useToastStore } from '../../stores/toast';
 import HunkSelector from './HunkSelector.vue';
 import ConflictView from './ConflictView.vue';
-import type { Hunk } from '../../stores/staging';
+import type { CommitDraft, Hunk } from '../../stores/staging';
 import {
   clampMenuPosition,
   focusFirstMenuItem,
@@ -249,22 +249,51 @@ async function onUnstageAll() {
 }
 
 // ── Commit panel ─────────────────────────────────────────────────────────────
-const commitSummary = ref('');
-const commitDescription = ref('');
+const draft = computed(() => staging.drafts[repoPath()] ?? emptyDraft());
 
+function draftField<K extends 'summary' | 'description' | 'amend'>(key: K) {
+  return computed({
+    get: () => draft.value[key],
+    set: (value: CommitDraft[K]) => staging.updateDraft(repoPath(), { [key]: value }),
+  });
+}
+
+const commitSummary = draftField('summary');
+const commitDescription = draftField('description');
+const amend = draftField('amend');
+const amendPushed = computed(() => draft.value.amendPushed);
+
+function isPrefill(from: 'amend' | 'merge'): boolean {
+  const p = draft.value.prefill;
+  return (
+    p?.from === from &&
+    commitSummary.value === p.summary &&
+    commitDescription.value === p.description
+  );
+}
+
+// Immediate: a repo opened mid-merge has its MERGE_MSG before this view mounts.
 watch(
-  () => staging.isInMerge,
-  (inMerge) => {
-    if (inMerge && staging.mergeMessage && !commitSummary.value) {
-      const lines = staging.mergeMessage.trim().split('\n');
-      commitSummary.value = lines[0] ?? '';
-      if (lines.length > 2) {
-        commitDescription.value = lines.slice(2).join('\n').trim();
-      }
+  () => [repoPath(), staging.loadedRepo, staging.isInMerge, staging.mergeMessage] as const,
+  ([path, loaded, inMerge, message]) => {
+    if (!path || loaded !== path) {
+      return;
     }
-  }
+    if (inMerge && message && !commitSummary.value && !commitDescription.value) {
+      const lines = message.trim().split('\n');
+      const summary = lines[0] ?? '';
+      const description = lines.length > 2 ? lines.slice(2).join('\n').trim() : '';
+      staging.updateDraft(path, {
+        summary,
+        description,
+        prefill: { summary, description, from: 'merge' },
+      });
+    } else if (!inMerge && isPrefill('merge')) {
+      staging.clearDraft(path);
+    }
+  },
+  { immediate: true }
 );
-const amend = ref(false);
 const committing = ref(false);
 
 const currentBranch = computed(() => branches.local.find((b) => b.isCurrent)?.name ?? 'HEAD');
@@ -282,32 +311,27 @@ const canCommit = computed(() => {
   return staging.stagedFiles.length > 0 && commitSummary.value.trim().length > 0;
 });
 
-let amendPrefill: { summary: string; description: string } | null = null;
-const amendPushed = ref(false);
 const descInputRef = ref<HTMLTextAreaElement | null>(null);
 
 // Prefill the whole message (not just the subject) so amending never silently drops the body.
 async function onAmendToggle() {
+  const path = repoPath();
   if (amend.value) {
-    const info = await staging.getAmendInfo(repoPath());
-    amendPushed.value = info.pushed;
+    const info = await staging.getAmendInfo(path);
+    staging.updateDraft(path, { amendPushed: info.pushed });
     if (!commitSummary.value && !commitDescription.value) {
-      amendPrefill = { summary: info.summary, description: info.description };
-      commitSummary.value = info.summary;
-      commitDescription.value = info.description;
+      staging.updateDraft(path, {
+        summary: info.summary,
+        description: info.description,
+        prefill: { summary: info.summary, description: info.description, from: 'amend' },
+      });
     }
     return;
   }
-  amendPushed.value = false;
-  if (
-    amendPrefill &&
-    commitSummary.value === amendPrefill.summary &&
-    commitDescription.value === amendPrefill.description
-  ) {
-    commitSummary.value = '';
-    commitDescription.value = '';
+  if (isPrefill('amend')) {
+    staging.updateDraft(path, { summary: '', description: '' });
   }
-  amendPrefill = null;
+  staging.updateDraft(path, { amendPushed: false, prefill: null });
 }
 
 async function onCommit() {
@@ -315,6 +339,7 @@ async function onCommit() {
     return;
   }
   committing.value = true;
+  const path = repoPath();
   try {
     const parts = [commitSummary.value.trim()];
     if (commitDescription.value.trim()) {
@@ -322,13 +347,9 @@ async function onCommit() {
     }
     const branch = currentBranch.value;
     const wasAmend = amend.value;
-    await staging.commit(repoPath(), parts.join('\n'), amend.value);
-    await Promise.all([commits.load(repoPath()), branches.load(repoPath())]);
-    commitSummary.value = '';
-    commitDescription.value = '';
-    amend.value = false;
-    amendPrefill = null;
-    amendPushed.value = false;
+    await staging.commit(path, parts.join('\n'), amend.value);
+    staging.clearDraft(path);
+    await Promise.all([commits.load(path), branches.load(path)]);
     toast.success(wasAmend ? `Amended commit on ${branch}` : `Committed to ${branch}`);
   } catch (e) {
     toast.error(e);

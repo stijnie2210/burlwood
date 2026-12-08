@@ -21,6 +21,16 @@ export interface PushResult {
     "upstream": string;
     "setUpstream": boolean;
     "rejected": boolean;
+
+    /**
+     * The remote has commits this branch never had (someone else pushed).
+     */
+    "remoteHasNew": boolean;
+
+    /**
+     * The remote still has commits this branch once pointed at (amend or rebase after pushing).
+     */
+    "rewrote": boolean;
     "detail": string;
 }
 

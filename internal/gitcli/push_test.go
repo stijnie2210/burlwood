@@ -58,8 +58,8 @@ func TestPushBranch_RejectsRewrittenHistoryThenForcesWithLease(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rejection should be a result, not an error: %v", err)
 	}
-	if !res.Rejected {
-		t.Fatalf("expected a rejection, got %+v", res)
+	if !res.Rejected || res.RemoteHasNew || !res.Rewrote {
+		t.Fatalf("expected a rejection for rewritten history, got %+v", res)
 	}
 
 	if _, err := PushBranch(dir, "", true); err != nil {
@@ -134,6 +134,81 @@ func TestPushBranch_ForceRefusesWorkOnlySeenThroughBackgroundFetch(t *testing.T)
 	remoteHead, _ := revParse(remote, "refs/heads/main")
 	if remoteHead != theirs {
 		t.Fatalf("remote lost the teammate's commit: %s, want %s", remoteHead, theirs)
+	}
+}
+
+func TestPushBranch_RejectionNamesRemoteWork(t *testing.T) {
+	for _, fetched := range []bool{false, true} {
+		dir, remote := initRepoWithRemote(t)
+		if _, err := PushBranch(dir, "", false); err != nil {
+			t.Fatal(err)
+		}
+		other := filepath.Join(t.TempDir(), "other")
+		if _, err := Run(dir, "clone", "-q", remote, other); err != nil {
+			t.Fatal(err)
+		}
+		for _, args := range [][]string{{"config", "user.email", "o@example.com"}, {"config", "user.name", "O"}} {
+			if _, err := Run(other, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		commitFile(t, other, "b.txt", "theirs\n", "teammate's work")
+		if _, err := Run(other, "push", "-q", "origin", "main"); err != nil {
+			t.Fatal(err)
+		}
+		commitFile(t, dir, "c.txt", "mine\n", "my work")
+		if fetched {
+			if _, err := Run(dir, "fetch", "-q", "--all"); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		res, err := PushBranch(dir, "", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !res.Rejected || !res.RemoteHasNew || res.Rewrote {
+			t.Fatalf("fetched=%v: expected a rejection naming remote work, got %+v", fetched, res)
+		}
+	}
+}
+
+func TestPushBranch_RejectionAfterRewriteAndRemoteWork(t *testing.T) {
+	for _, fetched := range []bool{false, true} {
+		dir, remote := initRepoWithRemote(t)
+		commitFile(t, dir, "a.txt", "two\n", "second")
+		if _, err := PushBranch(dir, "", false); err != nil {
+			t.Fatal(err)
+		}
+		other := filepath.Join(t.TempDir(), "other")
+		if _, err := Run(dir, "clone", "-q", remote, other); err != nil {
+			t.Fatal(err)
+		}
+		for _, args := range [][]string{{"config", "user.email", "o@example.com"}, {"config", "user.name", "O"}} {
+			if _, err := Run(other, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		commitFile(t, other, "b.txt", "theirs\n", "teammate's work")
+		if _, err := Run(other, "push", "-q", "origin", "main"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Run(dir, "commit", "-q", "--amend", "-m", "second, amended"); err != nil {
+			t.Fatal(err)
+		}
+		if fetched {
+			if _, err := Run(dir, "fetch", "-q", "--all"); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		res, err := PushBranch(dir, "", false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !res.Rejected || !res.RemoteHasNew || !res.Rewrote {
+			t.Fatalf("fetched=%v: expected both remote work and a rewrite, got %+v", fetched, res)
+		}
 	}
 }
 

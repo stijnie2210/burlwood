@@ -45,6 +45,26 @@ vi.mock('@wailsio/runtime', () => ({
   Events: { On: () => () => {}, Off: () => {} },
 }));
 
+// jsdom has no ResizeObserver; the tab bar watches its own width with one.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+async function viewKey(n: 1 | 2): Promise<KeyboardEvent> {
+  const { platform } = await import('./utils/platform');
+  const mac = platform === 'mac';
+  return new KeyboardEvent('keydown', {
+    key: String(n),
+    code: `Digit${n}`,
+    metaKey: mac,
+    ctrlKey: !mac,
+    altKey: mac,
+    shiftKey: !mac,
+  });
+}
+
 // Mounts the whole app against stubbed Wails bindings, so setup-time errors (like reading a
 // ref before its declaration) fail a test instead of blanking the window.
 describe('App smoke test', () => {
@@ -62,14 +82,14 @@ describe('App smoke test', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(errors).toEqual([]);
     expect(el.innerHTML).toContain('Working Tree');
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', metaKey: true }));
+    window.dispatchEvent(await viewKey(2));
     await nextTick();
     await new Promise((r) => setTimeout(r, 50));
     expect(errors).toEqual([]);
     expect(el.innerHTML).toContain('Unstaged');
 
     // An open commit-file diff must not survive a repo switch; the graph comes back.
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', metaKey: true }));
+    window.dispatchEvent(await viewKey(1));
     await nextTick();
     const { useCommitsStore } = await import('./stores/commits');
     const commits = useCommitsStore(pinia);
@@ -79,7 +99,9 @@ describe('App smoke test', () => {
     await nextTick();
     expect(el.querySelector('.fdv')).not.toBeNull();
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: ']', metaKey: true }));
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ']', code: 'BracketRight', metaKey: true })
+    );
     await nextTick();
     await new Promise((r) => setTimeout(r, 50));
     expect(errors).toEqual([]);

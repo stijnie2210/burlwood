@@ -28,6 +28,7 @@
   --surface-base: #1a1816;
   --surface-raised: #211f1c;
   --surface-chrome: #282522;
+  --surface-tabbar: #282522;
   --surface-overlay: #2f2c28;
   --surface-field: #171513;
   --surface-control: #3a3632;
@@ -116,7 +117,7 @@
   --lane-6: #8fa0c0;
 
   /* Syntax, modelled on Xcode's Default (Dark); green and red stay reserved for added and removed lines. */
-  --syntax-comment: #85858c;
+  --syntax-comment: #89898f;
   --syntax-punctuation: #b0b0b8;
   --syntax-constant: #d9c97c;
   --syntax-string: #e6a86b;
@@ -124,7 +125,7 @@
   --syntax-keyword: #ff7ab2;
   --syntax-function: #67b7a4;
   --syntax-type: #5dd8ff;
-  --syntax-variable: #a167e6;
+  --syntax-variable: #a56de7;
 
   /* Brand veneer: only the HEAD knot in the graph and the welcome screen use these. */
   --brand-sapwood: #f3ddb8;
@@ -149,6 +150,7 @@
   --surface-base: #fbfbfa;
   --surface-raised: #f5f4f2;
   --surface-chrome: #efeeeb;
+  --surface-tabbar: #e6e4e0;
   --surface-overlay: #ffffff;
   --surface-field: #ffffff;
   --surface-control: #e5e3df;
