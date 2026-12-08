@@ -156,14 +156,19 @@ func buildMenu(app *application.App) *application.Menu {
 	repoMenu.Add("Stash Changes").SetAccelerator("CmdOrCtrl+Shift+s").OnClick(emit("stash"))
 	repoMenu.Add("Pop Latest Stash").OnClick(emit("pop-stash"))
 	repoMenu.AddSeparator()
-	repoMenu.Add("Previous Tab").SetAccelerator("CmdOrCtrl+[").OnClick(emit("prev-tab"))
-	repoMenu.Add("Next Tab").SetAccelerator("CmdOrCtrl+]").OnClick(emit("next-tab"))
+	repoMenu.Add("Previous Tab").SetAccelerator("Ctrl+Shift+Tab").OnClick(emit("prev-tab"))
+	repoMenu.Add("Next Tab").SetAccelerator("Ctrl+Tab").OnClick(emit("next-tab"))
 
 	appMenu.AddRole(application.EditMenu)
 
 	viewMenu := appMenu.AddSubmenu("View")
-	viewMenu.Add("Commits").SetAccelerator("CmdOrCtrl+1").OnClick(emit("view-commits"))
-	viewMenu.Add("Working Tree").SetAccelerator("CmdOrCtrl+2").OnClick(emit("view-staging"))
+	// Off macOS Ctrl+Alt is AltGr, which types ² and ³ on many layouts.
+	viewMod := "Ctrl+Shift+"
+	if runtime.GOOS == "darwin" {
+		viewMod = "CmdOrCtrl+OptionOrAlt+"
+	}
+	viewMenu.Add("Commits").SetAccelerator(viewMod + "1").OnClick(emit("view-commits"))
+	viewMenu.Add("Working Tree").SetAccelerator(viewMod + "2").OnClick(emit("view-staging"))
 	viewMenu.AddSeparator()
 	viewMenu.Add("Find Commit…").SetAccelerator("CmdOrCtrl+f").OnClick(emit("find"))
 

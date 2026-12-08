@@ -1,6 +1,7 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { useToastStore } from './toast';
 import { ref, computed } from 'vue';
+import { pathHints } from '../utils/tabLabels';
 import {
   OpenRepository,
   CloseRepository,
@@ -30,6 +31,8 @@ export const useReposStore = defineStore('repos', () => {
   const restoringNames = ref<string[]>([]);
 
   const activeRepo = computed(() => tabs.value[activeIndex.value] ?? null);
+  const tabHints = computed(() => pathHints(tabs.value));
+  const activeHint = computed(() => tabHints.value[activeIndex.value] ?? '');
 
   async function loadRecents() {
     recentRepos.value = (await ListRecentRepositories()) ?? [];
@@ -137,6 +140,8 @@ export const useReposStore = defineStore('repos', () => {
     tabs,
     activeIndex,
     activeRepo,
+    tabHints,
+    activeHint,
     recentRepos,
     restoring,
     restoringNames,

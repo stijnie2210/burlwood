@@ -65,14 +65,16 @@ const { visible, hiddenLines, revealAll } = useLineBudget(
 <template>
   <div class="hunk-selector">
     <div class="file-action-bar">
-      <span class="file-action-path" :title="path">{{ path }}</span>
-      <span class="file-action-meta">
-        {{ mode === 'stage' ? 'Unstaged' : 'Staged' }}
-        <template v-if="!diffLoading && !isBinary && flatHunks.length">
-          · <span class="stat-add">+{{ stats.add }}</span>
-          <span class="stat-del">−{{ stats.del }}</span>
-        </template>
-      </span>
+      <div class="file-action-title">
+        <span class="file-action-path" :title="path">{{ path }}</span>
+        <span class="file-action-meta">
+          {{ mode === 'stage' ? 'Unstaged' : 'Staged' }}
+          <template v-if="!diffLoading && !isBinary && flatHunks.length">
+            · <span class="stat-add">+{{ stats.add }}</span>
+            <span class="stat-del">−{{ stats.del }}</span>
+          </template>
+        </span>
+      </div>
       <div class="file-action-btns">
         <DiffLayoutControls />
         <button
@@ -151,14 +153,24 @@ const { visible, hiddenLines, revealAll } = useLineBudget(
 
 .file-action-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--inset-panel);
+  gap: 6px var(--space-2);
+  padding: 6px var(--inset-panel);
   background: var(--surface-raised);
   border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
-  height: var(--file-header-h);
+  min-height: var(--file-header-h);
   box-sizing: border-box;
+}
+
+/* The 240px basis decides when the buttons wrap to a second row. */
+.file-action-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .file-action-path {
@@ -173,8 +185,7 @@ const { visible, hiddenLines, revealAll } = useLineBudget(
 }
 
 .file-action-meta {
-  flex: 1;
-  min-width: 0;
+  flex: 0 0 auto;
   font-size: var(--text-meta);
   color: var(--text-tertiary);
   white-space: nowrap;
@@ -191,6 +202,7 @@ const { visible, hiddenLines, revealAll } = useLineBudget(
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .action-btn {

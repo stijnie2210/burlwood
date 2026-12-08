@@ -1,6 +1,7 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { describeGitError } from '../utils/gitErrors';
+import { useReposStore } from './repos';
 
 export type ToastType = 'success' | 'error' | 'info';
 
@@ -18,6 +19,8 @@ export interface Toast {
   action?: ToastAction;
   detail?: string;
   paused?: boolean;
+  repoPath?: string;
+  parked?: boolean;
 }
 
 const PREVIEW_LIMIT = 160;
@@ -38,21 +41,74 @@ export const useToastStore = defineStore('toast', () => {
     timers.set(id, { handle: setTimeout(() => dismiss(id), ms), deadline: Date.now() + ms });
   }
 
+  function activePath(): string | undefined {
+    const repos = useReposStore();
+    // While the session restores no tab is active yet; those messages are about the app as a whole.
+    return repos.restoring ? undefined : repos.activeRepo?.path;
+  }
+
+  const visible = computed(() => {
+    const active = useReposStore().activeRepo?.path;
+    return toasts.value.filter((t) => !t.repoPath || t.repoPath === active);
+  });
+
   function push(
     message: string,
     type: ToastType = 'info',
     duration?: number,
     action?: ToastAction,
-    detail?: string
+    detail?: string,
+    repoPath = activePath()
   ) {
     const ms = duration ?? (isLongMessage(message) ? 0 : type === 'error' ? 7000 : 3500);
     const id = nextId++;
-    toasts.value.push({ id, message, type, duration: ms, action, detail });
+    toasts.value.push({ id, message, type, duration: ms, action, detail, repoPath });
     if (ms > 0) {
       schedule(id, ms);
     }
+    if (repoPath && repoPath !== useReposStore().activeRepo?.path) {
+      park(id);
+    }
     return id;
   }
+
+  function park(id: number) {
+    const t = toasts.value.find((x) => x.id === id);
+    if (t && !t.parked) {
+      pause(id);
+      t.parked = true;
+    }
+  }
+
+  function unpark(id: number) {
+    const t = toasts.value.find((x) => x.id === id);
+    if (t?.parked) {
+      t.parked = false;
+      resume(id);
+    }
+  }
+
+  watch(
+    () => useReposStore().activeRepo?.path,
+    (active) => {
+      for (const t of toasts.value) {
+        if (t.repoPath && t.repoPath !== active) {
+          park(t.id);
+        } else {
+          unpark(t.id);
+        }
+      }
+    }
+  );
+
+  watch(
+    () => useReposStore().tabs.map((t) => t.path),
+    (open) => {
+      toasts.value
+        .filter((t) => t.repoPath && !open.includes(t.repoPath))
+        .forEach((t) => dismiss(t.id));
+    }
+  );
 
   // Hovering or focusing a toast holds it, so an Undo can't expire while you reach for it.
   function pause(id: number) {
@@ -79,7 +135,7 @@ export const useToastStore = defineStore('toast', () => {
   }
 
   function undoLatest(): boolean {
-    const t = [...toasts.value].reverse().find((x) => x.action?.label === 'Undo');
+    const t = [...visible.value].reverse().find((x) => x.action?.label === 'Undo');
     if (!t?.action) {
       return false;
     }
@@ -101,13 +157,13 @@ export const useToastStore = defineStore('toast', () => {
     }
   }
 
-  function success(message: string) {
-    return push(message, 'success');
+  function success(message: string, repoPath?: string) {
+    return push(message, 'success', undefined, undefined, undefined, repoPath ?? activePath());
   }
   // Accepts raw errors from git calls and shows them as a sentence with a next step.
-  function error(err: unknown) {
+  function error(err: unknown, repoPath?: string) {
     const { message, detail } = describeGitError(err);
-    return push(message, 'error', undefined, undefined, detail);
+    return push(message, 'error', undefined, undefined, detail, repoPath ?? activePath());
   }
   // sticky: for an undo too costly to lose to a timer (a rewritten branch); it stays until dismissed.
   function withUndo(message: string, undo: () => void | Promise<void>, sticky = false) {
@@ -117,10 +173,10 @@ export const useToastStore = defineStore('toast', () => {
   // A hint that sends the user to the Working Tree stays until they get there: left up, it
   // would cover the conflict view's Save & Stage button.
   const workingTreeHints = new Set<number>();
-  let workingTreeOpen = false;
+  const workingTreeOpen = ref(false);
 
   function workingTreeHint(message: string) {
-    if (workingTreeOpen) {
+    if (workingTreeOpen.value) {
       return push(message, 'info', 6000);
     }
     const id = push(message, 'info', 0);
@@ -129,7 +185,7 @@ export const useToastStore = defineStore('toast', () => {
   }
 
   function setWorkingTreeOpen(open: boolean) {
-    workingTreeOpen = open;
+    workingTreeOpen.value = open;
     if (open) {
       workingTreeHints.forEach(dismiss);
       workingTreeHints.clear();
@@ -138,6 +194,8 @@ export const useToastStore = defineStore('toast', () => {
 
   return {
     toasts,
+    visible,
+    workingTreeOpen,
     push,
     dismiss,
     pause,

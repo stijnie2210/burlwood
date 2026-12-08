@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { platform, shortcut } from '../../utils/platform';
+import { platform, viewShortcut } from '../../utils/platform';
 import { watch, ref, computed, nextTick, onMounted, onUnmounted } from 'vue';
 import {
   clampMenuPosition,
@@ -558,7 +558,7 @@ async function rebaseOnto(target: string) {
     if (staging.isInRebase) {
       await Promise.all([branches.load(repoPath), commits.load(repoPath)]);
       toast.workingTreeHint(
-        `Rebasing ${branch} onto ${target} stopped on a conflict. Resolve it in the Working Tree (${shortcut('2')}), then continue.`
+        `Rebasing ${branch} onto ${target} stopped on a conflict. Resolve it in the Working Tree (${viewShortcut(2)}), then continue.`
       );
     } else {
       toast.error(e);
@@ -600,7 +600,7 @@ async function mergeIntoCurrent(target: string) {
     if (staging.isInMerge) {
       await Promise.all([branches.load(repoPath), commits.load(repoPath)]);
       toast.workingTreeHint(
-        `Merging ${target} into ${into} stopped on a conflict. Resolve it in the Working Tree (${shortcut('2')}), then commit.`
+        `Merging ${target} into ${into} stopped on a conflict. Resolve it in the Working Tree (${viewShortcut(2)}), then commit.`
       );
     } else {
       toast.error(e);

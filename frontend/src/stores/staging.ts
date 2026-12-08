@@ -35,6 +35,19 @@ export type FileStatus = repo.FileStatus;
 export type FileDiff = repo.FileDiff;
 export type Hunk = repo.Hunk;
 
+export interface CommitDraft {
+  summary: string;
+  description: string;
+  amend: boolean;
+  amendPushed: boolean;
+  // Text the app filled in (amend, MERGE_MSG), removed again when unedited and no longer relevant.
+  prefill: { summary: string; description: string; from: 'amend' | 'merge' } | null;
+}
+
+export function emptyDraft(): CommitDraft {
+  return { summary: '', description: '', amend: false, amendPushed: false, prefill: null };
+}
+
 export function buildHunkPatch(path: string, hunk: Hunk): string {
   const parts = [
     `diff --git a/${path} b/${path}`,
@@ -61,6 +74,8 @@ export function isConflictedFile(f: FileStatus): boolean {
 
 export const useStagingStore = defineStore('staging', () => {
   const files = ref<FileStatus[]>([]);
+  // Outside StagingView, which unmounts on every view or tab switch.
+  const drafts = ref<Record<string, CommitDraft>>({});
   const loading = ref(false);
   const selectedPath = ref<string | null>(null);
   const selectedMode = ref<'staged' | 'unstaged'>('unstaged');
@@ -87,14 +102,15 @@ export const useStagingStore = defineStore('staging', () => {
 
   const totalChanges = computed(() => files.value.length);
 
-  let loadedRepoPath: string | null = null;
+  // Null while a repo switch loads: the state below may still be the previous repo's.
+  const loadedRepo = ref<string | null>(null);
 
   // Only the first load of a repo shows the loading state; later loads swap the list in place.
   async function load(repoPath: string) {
     if (!repoPath || !isActive(repoPath)) {
       return;
     }
-    if (loadedRepoPath !== repoPath) {
+    if (loadedRepo.value !== repoPath) {
       clear();
       loading.value = true;
     }
@@ -120,7 +136,7 @@ export const useStagingStore = defineStore('staging', () => {
       mergeMessage.value = mergeMsg;
       isInRebase.value = rebaseActive;
       rebaseState.value = rebaseInfo;
-      loadedRepoPath = repoPath;
+      loadedRepo.value = repoPath;
     } catch (e) {
       if (isActive(repoPath)) {
         useToastStore().error(e);
@@ -296,8 +312,16 @@ export const useStagingStore = defineStore('staging', () => {
     diff.value = [];
   }
 
+  function updateDraft(repoPath: string, patch: Partial<CommitDraft>) {
+    drafts.value[repoPath] = { ...(drafts.value[repoPath] ?? emptyDraft()), ...patch };
+  }
+
+  function clearDraft(repoPath: string) {
+    delete drafts.value[repoPath];
+  }
+
   function clear() {
-    loadedRepoPath = null;
+    loadedRepo.value = null;
     files.value = [];
     selectedPath.value = null;
     diff.value = [];
@@ -309,6 +333,10 @@ export const useStagingStore = defineStore('staging', () => {
 
   return {
     files,
+    loadedRepo,
+    drafts,
+    updateDraft,
+    clearDraft,
     loading,
     selectedPath,
     selectedMode,

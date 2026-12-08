@@ -69,6 +69,7 @@ const SURFACES = [
   '--surface-base',
   '--surface-raised',
   '--surface-chrome',
+  '--surface-tabbar',
   '--surface-overlay',
   '--surface-field',
   '--surface-control',
@@ -115,6 +116,18 @@ describe.each(Object.entries(themes))('%s theme', (_, t) => {
     expect(syntax.length).toBeGreaterThan(0);
     for (const name of syntax) {
       expect(contrast(color(name), color('--surface-sunken')), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // Inside the changed-word wash code takes --add-fg / --del-fg (DiffLines.vue), checked below.
+  it('keeps every syntax colour at 4.5:1 on added and removed lines', () => {
+    const sunken = color('--surface-sunken');
+    const syntax = Object.keys(t).filter((k) => k.startsWith('--syntax-'));
+    for (const side of ['add', 'del']) {
+      const line = over(color(`--${side}-line-bg`), sunken);
+      for (const name of syntax) {
+        expect(contrast(color(name), line), `${name} on ${side} line`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 

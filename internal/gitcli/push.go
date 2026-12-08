@@ -12,7 +12,11 @@ type PushResult struct {
 	Upstream    string `json:"upstream"`
 	SetUpstream bool   `json:"setUpstream"`
 	Rejected    bool   `json:"rejected"`
-	Detail      string `json:"detail"`
+	// The remote has commits this branch never had (someone else pushed).
+	RemoteHasNew bool `json:"remoteHasNew"`
+	// The remote still has commits this branch once pointed at (amend or rebase after pushing).
+	Rewrote bool   `json:"rewrote"`
+	Detail  string `json:"detail"`
 }
 
 // PushBranch pushes branch (empty = the current branch) to its upstream, or to the default
@@ -62,6 +66,9 @@ func PushBranch(repoPath, branch string, force bool) (PushResult, error) {
 	text := out.Stdout + "\n" + out.Stderr
 	if !force && isNonFastForward(text) {
 		res.Rejected = true
+		reflog := branchReflog(repoPath, branch)
+		res.RemoteHasNew = remoteHasNewWork(repoPath, res.Upstream, text, reflog)
+		res.Rewrote = rewroteRemoteCommits(repoPath, branch, res.Upstream, reflog)
 		res.Detail = strings.TrimSpace(out.Stderr)
 		return res, nil
 	}
@@ -69,6 +76,43 @@ func PushBranch(repoPath, branch string, force bool) (PushResult, error) {
 		return res, fmt.Errorf("%s has commits that aren't in your branch's history, so the force push was refused. Pull or review them first, then try again", res.Upstream)
 	}
 	return res, err
+}
+
+func branchReflog(repoPath, branch string) map[string]bool {
+	seen := map[string]bool{}
+	out, err := Run(repoPath, "reflog", "show", "--format=%H", "refs/heads/"+branch, "--")
+	if err != nil {
+		return seen
+	}
+	for _, h := range strings.Fields(out.Stdout) {
+		seen[h] = true
+	}
+	return seen
+}
+
+// "fetch first": the remote moved past anything fetched, so it has commits we never saw.
+func remoteHasNewWork(repoPath, upstream, pushOutput string, reflog map[string]bool) bool {
+	if strings.Contains(pushOutput, "fetch first") {
+		return true
+	}
+	tip, err := Run(repoPath, "rev-parse", "--verify", "--quiet", "refs/remotes/"+upstream+"^{commit}")
+	if err != nil {
+		return true
+	}
+	return !reflog[strings.TrimSpace(tip.Stdout)]
+}
+
+func rewroteRemoteCommits(repoPath, branch, upstream string, reflog map[string]bool) bool {
+	out, err := Run(repoPath, "rev-list", "refs/remotes/"+upstream, "^refs/heads/"+branch, "--")
+	if err != nil {
+		return false
+	}
+	for _, h := range strings.Fields(out.Stdout) {
+		if reflog[h] {
+			return true
+		}
+	}
+	return false
 }
 
 func isNonFastForward(text string) bool {

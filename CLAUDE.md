@@ -94,8 +94,13 @@ internal/gitcli/
   staging.go                        StageFile, UnstageFile, StageFiles/UnstageFiles (one call, paths via stdin),
                                     ApplyPatch, ReverseApplyToWorkingTree, DiscardFile
   remote.go                         FetchAll / FetchRemote (--prune per prefs), Pull, PushTag/ForcePushTag, RemoteHasRef (ls-remote --exit-code), DeleteRemoteRef
+                                    Pull's "ff" mode adds --no-rebase when neither pull.rebase nor pull.ff is set (merges a
+                                    diverged branch instead of git's "Need to specify how to reconcile divergent branches")
   push.go                           PushBranch(branch, force): upstream from config or -u on the default remote;
-                                    non-fast-forward → Rejected result (not an error); force = --force-with-lease --force-if-includes
+                                    non-fast-forward → Rejected result (not an error), with RemoteHasNew when the remote has
+                                    commits the branch never had (its reflog lacks the tracking tip), Rewrote when the remote
+                                    still has commits the branch once pointed at (amend/rebase after pushing);
+                                    force = --force-with-lease --force-if-includes
                                     (the bare lease is defeated by background auto-fetch)
   amend.go                          GetAmendInfo: full message (%B) + whether HEAD is already on its upstream
   fileops.go                        OpenInDefaultApp, ShowInFinder, OpenTerminal, OpenInEditor,
@@ -171,7 +176,10 @@ frontend/src/
                                     is open (dialogs teleport to <body>), isDialogOpen() for the global shortcuts. WebKit's
                                     Tab skips buttons by default, so focus that leaves the dialog is sent back
     useLineBudget.ts                renders the first 2000 diff lines until "Show more"; hunk actions keep the full hunk
-    usePush.ts                      pushWithFeedback: names the destination; rejection → red "Force push (with lease)" toast
+    usePush.ts                      pushWithFeedback: names the destination. Rejected after a rewrite → red "Force push (with
+                                    lease)"; the remote has new commits → "Pull and push" (current branch; the lease would
+                                    refuse a force push there, so none is offered); both → an explanation only (a pull would
+                                    bring the old commits back, a force push drop theirs)
     useDetailWidth.ts               shared, localStorage-backed width of the detail / file-list panel
     useDiffLayout.ts                shared Unified|Split layout and Wrap toggle for every diff view (localStorage)
   utils/
@@ -184,7 +192,10 @@ frontend/src/
     diffRows.ts                     changedRanges (word-level change within a paired line), pairChanges, splitRows
     initials.ts                     author initials for the avatar circles
     folders.ts                      parentDir, orderByFolder (commit diffs are stored in folder order)
-    platform.ts                     mac | windows | linux (sets :root.platform-*), shortcut() → ⌘F or Ctrl+F for UI hints
+    platform.ts                     mac | windows | linux (sets :root.platform-*), shortcut() → ⌘F or Ctrl+F for UI hints,
+                                    viewShortcut() → ⌥⌘1 / Ctrl+Shift+1 (⌘1–9 pick a tab; Ctrl+Alt is AltGr off macOS)
+    tabLabels.ts                    pathHints (parent folder that tells same-named repos apart), splitForMiddleEllipsis,
+                                    shortenPath (~)
     theme.ts                        themeVersion: bump it (notifyThemeChanged) when tokens change so the graph canvas repaints
   App.smoke.test.ts                 mounts the whole app on stubbed Wails bindings — catches setup-time crashes
   theme.contrast.test.ts            WCAG contrast of the colour tokens in both themes, read from style.css
@@ -196,21 +207,35 @@ frontend/src/
     branches.ts                     local[], remote[], tags[], worktrees[], aheadBehind, lastFetchedAt — loaded on
                                     activeRepo change, focus and fetch (so worktrees made outside the app show up)
     commits.ts                      rows[], selectedHash, diff[], searchQuery — GetCommitGraph(prefs.commitGraphLimit), loads more on demand
-    staging.ts                      files[], unstagedFiles, stagedFiles, diff[]
+    staging.ts                      files[], unstagedFiles, stagedFiles, diff[]; drafts: the commit message per repo (outside
+                                    StagingView, so view and tab switches keep it; merge/amend prefills tracked to undo them);
+                                    loadedRepo: which repo files/merge state belong to
                                     buildHunkPatch() — constructs patch string for git apply
     stash.ts                        stash list for the sidebar
     prefs.ts                        AppPrefs + Preferences modal open state; save() applies before writing, reverts on failure
-    toast.ts                        toast queue (ToastStack); workingTreeHint: a "stopped on a conflict" toast that stays until
+    toast.ts                        toast queue (ToastStack); each toast has the repoPath it's about (the active repo by
+                                    default): `visible` shows only the active repo's, others are parked with their timers held,
+                                    a closed tab's are dropped, ⌘Z undoes only a visible one; the stack sits higher while the
+                                    Working Tree is open (clear of Save & Stage); workingTreeHint: a "stopped on a conflict" toast that stays until
                                     the Working Tree opens (App.vue calls setWorkingTreeOpen), so it never covers Save & Stage
     logModal.ts                     title/content for LogViewerModal (full git output)
   components/
     layout/ToolBar.vue              Title-bar row (hidden-inset, --wails-draggable): repo button, current-branch chip,
                                     (menu bar and App.vue's ⌘ shortcuts reach Pull/Push/New Branch/Stash/Pop via the
-                                    'burlwood:toolbar' event; main.go's buildMenu lists every shortcut)
+                                    'burlwood:toolbar' event; main.go's buildMenu lists every shortcut but ⌘1–9 for tabs
+                                    and the ⌘[ / ⌘] / ⌘⇧[ / ⌘⇧] aliases of Previous/Next Tab, which App.vue handles)
                                     Commits|Working Tree segmented control, icon-only git actions (tooltips +
-                                    aria-labels), Find commit field (⌘F via the 'burlwood:find' event), Settings
-    layout/TabBar.vue               Repo tabs (open/close/switch); only rendered with 2+ repos
-    layout/RepoPicker.vue           Recent repos + Open…; shared by the toolbar repo button and the tab bar + (stores/repoPicker.ts)
+                                    aria-labels), Find commit field (⌘F via the 'burlwood:find' event), Settings.
+                                    Narrow windows (min 960): the left side keeps a fixed 440px minimum (repo and branch
+                                    names truncate first); ≤1100px Find is a magnifier that opens over the git buttons
+    layout/TabBar.vue               Repo tabs; only rendered with 2+ repos. A real tablist: roving tabindex, ←/→/Home/End
+                                    move focus, Enter opens, Delete closes; the × is out of the tab order; the workspace in
+                                    App.vue is the tabpanel. Middle-click closes. Overflow scrolls (wheel too), fades the
+                                    edges, keeps the active tab in view and shows a "Show all tabs" button (the picker).
+                                    Names cut in the middle (a container query falls back to the end on narrow tabs);
+                                    same-named repos get a parent-folder hint (repos.tabHints), also on the repo button
+    layout/RepoPicker.vue           Open tabs (with ⌘n, 2+ tabs only) + Recent (minus open ones) + Open…; shared by the
+                                    toolbar repo button and the tab bar's + and "Show all tabs" (stores/repoPicker.ts)
     layout/Sidebar.vue              Branches, worktrees (only with linked ones), remotes grouped per remote, tags, stashes
                                     (collapsible sections); arrow keys move between options with the same data-list —
                                     width set by App.vue via :style
@@ -273,7 +298,7 @@ Four text sizes, as tokens: `--text-meta` 11 (labels, hashes, line numbers), `--
 
 ### Color theme
 All colours are semantic tokens in `style.css`; never hard-code hex in components. Neutral macOS-style greys, colour only where it means something:
-- Surfaces: `--surface-sunken` (diffs) → `-base` (canvas) → `-raised` (bars in panels) → `-chrome` (sidebar, tab bar, toolbar) → `-overlay` (menus, modals, toasts); plus `-field`, `-control`, `-hover`, `-selected`
+- Surfaces: `--surface-sunken` (diffs) → `-base` (canvas) → `-raised` (bars in panels) → `-chrome` (sidebar, toolbar) / `-tabbar` (repo tab strip) → `-overlay` (menus, modals, toasts); plus `-field`, `-control`, `-hover`, `-selected`
 - Text: `--text-primary` / `-secondary` / `-tertiary` (all ≥4.5:1 on every surface), `--text-on-accent`. `theme.contrast.test.ts` reads both token sets from `style.css` and checks text, git-meaning and syntax colours (4.5:1) and lanes (3:1); run it after any colour change
 - Accent: derived from the macOS accent colour (`--accent-system` = `-apple-system-control-accent`, blue fallback): `--accent-fill` for primary buttons and menu hover, `--accent-text`, `--focus-ring`; `html.window-inactive` greys the selection
 - Window is translucent (Mac options in main.go); the webview background is transparent, so every area except the sidebar (`--surface-sidebar`) must paint its own background. Other platforms have no vibrancy: `:root:not(.platform-mac)` makes the sidebar opaque and drops the traffic-light inset (`utils/platform.ts` sets the class). Controls use `cursor: default`, never `pointer`

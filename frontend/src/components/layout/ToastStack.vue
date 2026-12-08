@@ -31,10 +31,15 @@ async function runAction(t: Toast, e: MouseEvent) {
 
 <template>
   <Teleport to="body">
-    <div class="toast-stack" role="status" aria-live="polite">
+    <div
+      class="toast-stack"
+      :class="{ 'above-footer': toast.workingTreeOpen }"
+      role="status"
+      aria-live="polite"
+    >
       <TransitionGroup name="toast">
         <div
-          v-for="t in toast.toasts"
+          v-for="t in toast.visible"
           :key="t.id"
           class="toast"
           :class="[`toast--${t.type}`, { paused: t.paused }]"
@@ -114,6 +119,10 @@ async function runAction(t: Toast, e: MouseEvent) {
   pointer-events: none;
 }
 
+.toast-stack.above-footer {
+  bottom: 60px;
+}
+
 .toast {
   position: relative;
   overflow: hidden;
@@ -160,15 +169,6 @@ async function runAction(t: Toast, e: MouseEvent) {
   flex-shrink: 0;
 }
 
-.toast-action--danger {
-  background: var(--danger-fill);
-  border-color: var(--danger-fill);
-  color: var(--text-on-accent);
-}
-.toast-action--danger:hover {
-  background: var(--danger-fill-hover);
-}
-
 .toast-close {
   display: flex;
   align-items: center;
@@ -210,6 +210,16 @@ async function runAction(t: Toast, e: MouseEvent) {
 }
 .toast-action:hover {
   background: var(--toast-action-hover);
+}
+
+/* After .toast-action: same specificity, so the later rule wins. */
+.toast-action--danger {
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
+  color: var(--text-on-accent);
+}
+.toast-action--danger:hover {
+  background: var(--danger-fill-hover);
 }
 
 .toast-timer {

@@ -20,7 +20,7 @@ func FetchRemote(repoPath, remote string, prune bool) error {
 
 // PullMode values mirror the toolbar's pull-mode picker.
 const (
-	PullModeFastForward     = "ff"      // no explicit flag: honors the repo's pull.rebase/pull.ff config, defaulting to fast-forward-or-merge
+	PullModeFastForward     = "ff"      // honors pull.rebase/pull.ff when set; otherwise fast-forward, or merge when diverged
 	PullModeFastForwardOnly = "ff-only" // fails rather than creating a merge commit or rebasing
 	PullModeRebase          = "rebase"
 )
@@ -28,6 +28,11 @@ const (
 func Pull(repoPath, mode string) error {
 	args := []string{"pull"}
 	switch mode {
+	case PullModeFastForward:
+		// Without either setting, git refuses a diverged pull ("Need to specify how to reconcile").
+		if configValue(repoPath, "pull.rebase") == "" && configValue(repoPath, "pull.ff") == "" {
+			args = append(args, "--no-rebase")
+		}
 	case PullModeFastForwardOnly:
 		args = append(args, "--ff-only")
 	case PullModeRebase:

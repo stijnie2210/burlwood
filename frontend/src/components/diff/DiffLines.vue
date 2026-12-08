@@ -145,6 +145,10 @@ function newNo(line: HunkLine): number | string {
   border-radius: 2px;
   color: inherit;
 }
+/* No syntax palette keeps 4.5:1 on the change wash in both themes. */
+.diff-content :deep(.diff-change .token) {
+  color: inherit;
+}
 .diff-line--add .diff-content :deep(.diff-change) {
   background: var(--add-change-bg);
 }

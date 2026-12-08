@@ -9,6 +9,7 @@ colors:
   surface-base: "#1a1816"
   surface-raised: "#211f1c"
   surface-chrome: "#282522"
+  surface-tabbar: "#282522"
   surface-overlay: "#2f2c28"
   surface-field: "#171513"
   surface-control: "#3a3632"
@@ -151,7 +152,8 @@ A warm graphite palette: the greys lean slightly brown, and hue only appears whe
 - **Gauge Face** (surface-sunken): behind diffs and code, the deepest layer.
 - **Panel** (surface-base): the main canvas, commit graph background.
 - **Bezel** (surface-raised): bars inside panels, such as hunk headers, file action bars, the graph status bar and toolbar button groups.
-- **Housing** (surface-chrome): tab bar, toolbar, file panel. Lighter than the panel, as macOS chrome is.
+- **Housing** (surface-chrome): toolbar, file panel. Lighter than the panel, as macOS chrome is.
+- **Tab Strip** (surface-tabbar): behind the inactive repo tabs. Housing in dark; a step deeper than Housing in light, so the active tab stands out against it.
 - **Frosted Housing** (surface-sidebar): the sidebar is a dark tint over the window's vibrancy (translucent window, dark appearance forced), so it reads as a macOS source list.
 - **Overlay** (surface-overlay): menus, popovers, modals, toasts.
 
@@ -198,7 +200,7 @@ A warm graphite palette: the greys lean slightly brown, and hue only appears whe
 A fixed desktop shell with as little chrome as possible:
 
 - **Toolbar = title bar** (56px, hidden-inset macOS title bar). The traffic lights sit in its left 84px; then the repo button (name ▾, opens the repo picker) and the Commits | Working Tree segmented control; git actions centred; Settings right. Empty toolbar space drags the window.
-- **Repo tabs** (28px) appear below the toolbar only when two or more repos are open.
+- **Repo tabs** (28px) appear below the toolbar only when two or more repos are open. Tabs split the full width (at least 112px each, then the strip scrolls with faded edges and a "Show all tabs" button). The strip sits on Tab Strip (surface-tabbar); the active tab takes the Panel surface and a semibold name, so it joins the content below. Hover only brightens the text and shows the ×; it never fills the tab. Long names lose their middle, and repos that share a folder name show the parent folder that tells them apart ("app — work"). ⌘1–8 pick a tab, ⌘9 the last one, ⌃Tab / ⌘⇧] cycle; the views sit on ⌥⌘1 and ⌥⌘2.
 - **Workspace:** resizable sidebar, main panel, and on the commit view an inspector (commit detail) on the right. Panels resize by dragging 4px handles that turn blue on hover.
 
 Spacing follows a 4px scale (`--space-1` to `--space-6`: 4/8/12/16/24/32). Every panel edge uses `--inset-panel` (12px), so sidebar, file list, banners and headers align on one vertical line. List rows are 24px (`--row-h`), commit rows 28px; file header bars are 40px (`--file-header-h`). Groups separate with more space above a section heading than below it (12px / 4px). The commit row gives way from the right in narrow panes: author hides below 720px, date below 520px. The graph column is capped at 8 lanes (drag its right edge to resize, double-click to show all lanes; the width is remembered); lanes beyond the cap fade out at the edge and a commit in a hidden lane is drawn as a hollow ring in its lane colour just inside the edge, so it isn't mistaken for part of the edge lane. Base text is left-aligned; the welcome screen and centred empty-state messages set their centring explicitly.
@@ -251,7 +253,7 @@ Small, consistent radii that echo macOS controls: 4px for ref labels, badges and
 - **Style:** overlay surface with primary text; only the icon is coloured (✓ green, ✕ red, i blue). Undo toasts last 10 seconds and show a thin draining bar along the bottom edge.
 
 ### Diff Lines (signature component)
-- 12px SF Mono on 19px lines over Gauge Face. Added lines get a faint green wash with pale green code, removed lines a faint red wash with pale red code, and the changed words of a paired line get a stronger wash. Line numbers sit in 44px tertiary columns, and hunk headers sit on a raised bar.
+- 12px SF Mono on 19px lines over Gauge Face. Added lines get a faint green wash with pale green code, removed lines a faint red wash with pale red code, and the changed words of a paired line get a stronger wash, in the pale add/del colour rather than their syntax colour (no syntax palette keeps 4.5:1 on that wash in both themes). Line numbers sit in 44px tertiary columns, and hunk headers sit on a raised bar.
 - Unified or Split (side by side), and optional wrapping of long lines; the choice is shared by every diff view. Split always wraps.
 
 ## Do's and Don'ts

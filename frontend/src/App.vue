@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shortcut } from './utils/platform';
+import { platform, shortcut } from './utils/platform';
 import { onMounted, onUnmounted, ref, watch, type Ref, computed, nextTick } from 'vue';
 import { Events } from '@wailsio/runtime';
 import { useDetailWidth } from './composables/useDetailWidth';
@@ -176,6 +176,12 @@ function runAction(action: string) {
     repos.setActive((repos.activeIndex - 1 + repos.tabs.length) % repos.tabs.length);
   } else if (action === 'next-tab' && repos.tabs.length > 1) {
     repos.setActive((repos.activeIndex + 1) % repos.tabs.length);
+  } else if (action.startsWith('select-tab-') && repos.tabs.length > 1) {
+    const n = Number(action.slice('select-tab-'.length));
+    const index = n === 9 ? repos.tabs.length - 1 : n - 1;
+    if (index < repos.tabs.length) {
+      repos.setActive(index);
+    }
   } else if (action === 'close-tab' && repos.tabs.length > 0) {
     repos.closeTab(repos.activeIndex);
   } else if (action === 'fetch') {
@@ -201,10 +207,6 @@ function runAction(action: string) {
 }
 
 const SHORTCUTS: Record<string, string> = {
-  '1': 'view-commits',
-  '2': 'view-staging',
-  '[': 'prev-tab',
-  ']': 'next-tab',
   w: 'close-tab',
   r: 'fetch',
   p: 'push',
@@ -223,15 +225,42 @@ function onShowCommit(e: Event) {
   }
 }
 
-function onGlobalKeyDown(e: KeyboardEvent) {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-    return;
+// Digits and brackets by physical key: ⌥ and ⇧ change e.key (⌥1 is ¡, ⇧[ is {).
+function chordAction(e: KeyboardEvent): string | null {
+  const digit = e.code.match(/^Digit([1-9])$/);
+  if (digit) {
+    const viewChord = platform === 'mac' ? e.altKey && !e.shiftKey : e.shiftKey && !e.altKey;
+    if (viewChord) {
+      return { '1': 'view-commits', '2': 'view-staging' }[digit[1]] ?? null;
+    }
+    return e.altKey || e.shiftKey ? null : `select-tab-${digit[1]}`;
   }
+  if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && !e.altKey) {
+    return e.code === 'BracketLeft' ? 'prev-tab' : 'next-tab';
+  }
+  return null;
+}
+
+function onGlobalKeyDown(e: KeyboardEvent) {
   // #app is inert behind a dialog, but keydown still reaches this window listener.
   if (isDialogOpen()) {
     return;
   }
+  if (e.key === 'Tab' && e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    runAction(e.shiftKey ? 'prev-tab' : 'next-tab');
+    return;
+  }
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+    return;
+  }
   if (!e.metaKey && !e.ctrlKey) {
+    return;
+  }
+  const chord = chordAction(e);
+  if (chord) {
+    e.preventDefault();
+    runAction(chord);
     return;
   }
   // Outside text fields, ⌘Z undoes the last discard or hard reset while its Undo toast is up.
@@ -277,7 +306,12 @@ onUnmounted(() => {
     <LogViewerModal />
     <InteractiveRebaseModal />
     <FileHistoryModal />
-    <div class="workspace">
+    <div
+      id="repo-panel"
+      class="workspace"
+      :role="repos.tabs.length > 1 ? 'tabpanel' : undefined"
+      :aria-labelledby="repos.tabs.length > 1 ? `repo-tab-${repos.activeIndex}` : undefined"
+    >
       <template v-if="repos.activeRepo">
         <Sidebar :style="{ width: sidebarWidth + 'px' }" />
         <div class="resize-handle" @mousedown.prevent="startSidebarResize" />
